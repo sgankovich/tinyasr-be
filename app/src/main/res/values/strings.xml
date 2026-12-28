@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:locale="be">
+    <string name="app_name">TinyASR Dictation</string>
+    <string name="offline_notice">Офлайн • TinyASR • ARM64</string>
+    <string name="language_prompt">Мова маўлення</string>
+    <string name="language_be">Беларуская</string>
+    <string name="language_ru">Руская</string>
+    <string name="language_en">Англійская</string>
+    <string name="record">Пачаць запіс</string>
+    <string name="stop">Спыніць</string>
+    <string name="copy">Капіяваць</string>
+    <string name="clear">Ачысціць</string>
+    <string name="share">Падзяліцца</string>
+    <string name="output_label">Распазнаны тэкст</string>
+    <string name="output_hint">Тут з’явіцца распазнаны тэкст</string>
+    <string name="status_idle">Аберыце мову і націсніце «Пачаць запіс»</string>
+    <string name="status_preparing">Падрыхтоўка афлайн-мадэляў…</string>
+    <string name="status_recording">Запіс… Гаворыце зараз</string>
+    <string name="status_stopping">Завяршэнне запісу…</string>
+    <string name="status_recognizing">Распазнаванне на прыладзе…</string>
+    <string name="status_ready">Гатова. Распазнаванне выканана офлайн</string>
+    <string name="status_no_speech">Тэкст не распазнаны. Паспрабуйце яшчэ раз</string>
+    <string name="status_permission_denied">Без дазволу на мікрафон запіс немагчымы</string>
+    <string name="status_error">Памылка: %1$s</string>
+    <string name="status_copied">Тэкст скапіяваны</string>
+    <string name="share_title">Падзяліцца тэкстам</string>
+</resources>

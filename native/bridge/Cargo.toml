@@ -1,0 +1,20 @@
+[package]
+name = "tinyasr-dictation-bridge"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "tinyasr_dictation_bridge"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "../tinyasr" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

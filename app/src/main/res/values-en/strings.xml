@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TinyASR Dictation</string>
+    <string name="offline_notice">Offline • TinyASR • ARM64</string>
+    <string name="language_prompt">Speech language</string>
+    <string name="language_be">Belarusian</string>
+    <string name="language_ru">Russian</string>
+    <string name="language_en">English</string>
+    <string name="record">Start recording</string>
+    <string name="stop">Stop</string>
+    <string name="copy">Copy</string>
+    <string name="clear">Clear</string>
+    <string name="share">Share</string>
+    <string name="output_label">Recognized text</string>
+    <string name="output_hint">Recognized text will appear here</string>
+    <string name="status_idle">Select a language and tap “Start recording”</string>
+    <string name="status_preparing">Preparing offline models…</string>
+    <string name="status_recording">Recording… Speak now</string>
+    <string name="status_stopping">Finishing recording…</string>
+    <string name="status_recognizing">Recognizing on device…</string>
+    <string name="status_ready">Done. Recognition completed offline</string>
+    <string name="status_no_speech">No text recognized. Please try again</string>
+    <string name="status_permission_denied">Microphone permission is required to record</string>
+    <string name="status_error">Error: %1$s</string>
+    <string name="status_copied">Text copied</string>
+    <string name="share_title">Share text</string>
+</resources>

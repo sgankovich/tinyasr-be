@@ -1,0 +1,6 @@
+*.tzf binary
+*.onnx binary
+*.jar binary
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.sh text eol=lf

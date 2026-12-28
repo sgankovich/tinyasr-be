@@ -1,0 +1,17 @@
+.gradle/
+.cxx/
+local.properties
+build/
+**/build/
+**/target/
+native/tinyasr/
+app/src/main/assets/models/*.tzf
+app/src/main/assets/models/*.onnx
+app/src/main/assets/models/*.gz
+app/src/main/assets/models/.download.*
+*.apk
+*.aab
+*.keystore
+*.jks
+__pycache__/
+*.pyc
