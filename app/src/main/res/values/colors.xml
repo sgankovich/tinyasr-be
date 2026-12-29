@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="md_primary">#FF7052C7</color>
+    <color name="md_primary_light">#FF8C72DB</color>
     <color name="md_on_primary">#FFFFFFFF</color>
     <color name="md_primary_container">#FFEFEBF8</color>
     <color name="md_on_primary_container">#FF25212C</color>
@@ -15,13 +16,26 @@
     <color name="md_outline">#FF898390</color>
     <color name="md_error">#FFD94A5A</color>
     <color name="md_on_error">#FFFFFFFF</color>
+    <color name="header_gradient_start">#FF7052C7</color>
+    <color name="header_gradient_end">#FF8C72DB</color>
+    <color name="header_on_primary">#FFFFFFFF</color>
+    <color name="header_subtitle">#D9FFFFFF</color>
+    <color name="header_wave_back">#26FFFFFF</color>
+    <color name="header_wave_mid">#38FFFFFF</color>
+    <color name="header_wave_front">#52FFFFFF</color>
+    <color name="offline_pill_bg">#F5FFFFFF</color>
+    <color name="offline_pill_text">#FF25212C</color>
+    <color name="card_divider">#FFEBE7F2</color>
     <color name="mic_idle">#FF7052C7</color>
+    <color name="mic_idle_start">#FF8C72DB</color>
+    <color name="mic_idle_end">#FF7052C7</color>
     <color name="mic_idle_icon">#FFFFFFFF</color>
     <color name="mic_recording">#FFD94A5A</color>
     <color name="mic_recording_icon">#FFFFFFFF</color>
     <color name="mic_processing">#FFEFEBF8</color>
     <color name="mic_error">#FFD94A5A</color>
     <color name="mic_error_icon">#FFFFFFFF</color>
-    <color name="mic_halo">#147052C7</color>
+    <color name="mic_halo">#227052C7</color>
+    <color name="mic_halo_outer">#117052C7</color>
     <color name="chip_online">#FF279B59</color>
 </resources>

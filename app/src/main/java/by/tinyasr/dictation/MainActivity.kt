@@ -22,14 +22,16 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import by.tinyasr.dictation.databinding.ActivityMainBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -59,7 +61,9 @@ class MainActivity : AppCompatActivity() {
     private var activeRecorder: PcmRecorder? = null
     private var recordStartedAt = 0L
     private var pulseAnimators: List<AnimatorSet> = emptyList()
+    private var waveformAnimator: AnimatorSet? = null
     private var imeVisible = false
+    private var statusIsError = false
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -88,7 +92,7 @@ class MainActivity : AppCompatActivity() {
         val isDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = !isDark
         }
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -116,8 +120,19 @@ class MainActivity : AppCompatActivity() {
         binding.copyIconButton.setOnClickListener { copyText() }
         binding.shareIconButton.setOnClickListener { shareText() }
         binding.editButton.setOnClickListener { editText() }
-        binding.moreButton.setOnClickListener { showOverflowMenu() }
-        binding.settingsButton.setOnClickListener { showSettings() }
+        binding.offlinePill.setOnClickListener { showSettings() }
+        ViewCompat.setAccessibilityDelegate(
+            binding.offlinePill,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Button::class.java.name
+                }
+            }
+        )
         binding.languageCard.setOnClickListener { showLanguageSheet() }
         setState(UiState.IDLE)
         showStatus(getString(R.string.status_idle))
@@ -146,20 +161,6 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun showOverflowMenu() {
-        val popup = PopupMenu(this, binding.moreButton)
-        popup.menu.add(0, MENU_DELETE, 0, R.string.delete)
-        popup.setOnMenuItemClickListener { item ->
-            if (item.itemId == MENU_DELETE) {
-                clearText()
-                true
-            } else {
-                false
-            }
-        }
-        popup.show()
-    }
-
     private fun setupOutputText() {
         binding.outputText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -183,18 +184,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyWindowInsets() {
-        val initialLeft = binding.mainContent.paddingLeft
-        val initialTop = binding.mainContent.paddingTop
-        val initialRight = binding.mainContent.paddingRight
-        val initialBottom = binding.mainContent.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(binding.mainContent) { view, windowInsets ->
+        val headerLeft = binding.headerBar.paddingLeft
+        val headerTop = binding.headerBar.paddingTop
+        val headerRight = binding.headerBar.paddingRight
+        val headerBottom = binding.headerBar.paddingBottom
+        val bodyLeft = binding.bodyContent.paddingLeft
+        val bodyTop = binding.bodyContent.paddingTop
+        val bodyRight = binding.bodyContent.paddingRight
+        val bodyBottom = binding.bodyContent.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainContent) { _, windowInsets ->
             val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-            view.setPadding(
-                initialLeft + systemBars.left,
-                initialTop + systemBars.top,
-                initialRight + systemBars.right,
-                initialBottom + maxOf(systemBars.bottom, ime.bottom)
+            binding.headerBar.setPadding(
+                headerLeft + systemBars.left,
+                headerTop + systemBars.top,
+                headerRight + systemBars.right,
+                headerBottom
+            )
+            binding.bodyContent.setPadding(
+                bodyLeft + systemBars.left,
+                bodyTop,
+                bodyRight + systemBars.right,
+                bodyBottom + maxOf(systemBars.bottom, ime.bottom)
             )
             imeVisible = ime.bottom > 0
             updateOutputVisibility()
@@ -366,28 +377,31 @@ class MainActivity : AppCompatActivity() {
         binding.audioFileCard.alpha = if (idle) 1f else 0.5f
         when (newState) {
             UiState.IDLE -> {
-                binding.micFab.backgroundTintList =
-                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_idle))
-                binding.micFab.imageTintList =
+                binding.micFab.setBackgroundResource(R.drawable.bg_mic_idle)
+                ImageViewCompat.setImageTintList(
+                    binding.micFab,
                     ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_idle_icon))
+                )
                 binding.micFab.setImageResource(R.drawable.ic_mic)
                 binding.micFab.contentDescription = getString(R.string.record)
                 binding.micLabel.setText(R.string.record)
             }
             UiState.RECORDING -> {
-                binding.micFab.backgroundTintList =
-                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_recording))
-                binding.micFab.imageTintList =
+                binding.micFab.setBackgroundResource(R.drawable.bg_mic_recording)
+                ImageViewCompat.setImageTintList(
+                    binding.micFab,
                     ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_recording_icon))
+                )
                 binding.micFab.setImageResource(R.drawable.ic_stop)
                 binding.micFab.contentDescription = getString(R.string.stop)
                 binding.micLabel.setText(R.string.stop)
             }
             UiState.ERROR -> {
-                binding.micFab.backgroundTintList =
-                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_error))
-                binding.micFab.imageTintList =
+                binding.micFab.setBackgroundResource(R.drawable.bg_mic_error)
+                ImageViewCompat.setImageTintList(
+                    binding.micFab,
                     ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_error_icon))
+                )
                 binding.micFab.setImageResource(R.drawable.ic_warning)
                 binding.micFab.contentDescription = getString(R.string.mic_error)
                 binding.micLabel.setText(R.string.retry)
@@ -416,11 +430,12 @@ class MainActivity : AppCompatActivity() {
             timerJob = null
         }
         updateActionButtons()
+        updateStateChrome()
     }
 
     private fun showBusyFab(labelRes: Int) {
-        binding.micFab.backgroundTintList =
-            ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_processing))
+        binding.micFab.setBackgroundResource(R.drawable.bg_mic_processing)
+        ImageViewCompat.setImageTintList(binding.micFab, null)
         binding.micFab.setImageDrawable(null)
         binding.micFab.contentDescription = getString(labelRes)
         binding.micLabel.setText(labelRes)
@@ -490,8 +505,6 @@ class MainActivity : AppCompatActivity() {
         binding.shareIconButton.alpha = if (enabled) 1f else 0.4f
         binding.editButton.isEnabled = enabled
         binding.editButton.alpha = if (enabled) 1f else 0.4f
-        binding.moreButton.isEnabled = enabled
-        binding.moreButton.alpha = if (enabled) 1f else 0.4f
         binding.clearCard.isEnabled = enabled
         binding.clearCard.alpha = if (enabled) 1f else 0.5f
     }
@@ -504,9 +517,53 @@ class MainActivity : AppCompatActivity() {
         binding.outputSection.visibility = visibility
         binding.emptySpacer.visibility = if (show) View.GONE else View.VISIBLE
         val editingChanged = updateEditingMode()
+        updateStateChrome()
         if (outputChanged || editingChanged) {
             binding.outputSection.post { updateOutputTextMaxHeight() }
         }
+    }
+
+    private fun updateStateChrome() {
+        val hasOutput = binding.outputSection.visibility == View.VISIBLE
+        val recording = state == UiState.RECORDING
+        val showWaveform = recording || (state == UiState.IDLE && !hasOutput)
+        binding.waveformView.visibility = if (showWaveform) View.VISIBLE else View.GONE
+        if (recording) {
+            binding.waveformView.setImageResource(R.drawable.ic_waveform_recording)
+            startWaveformAnimation()
+        } else {
+            stopWaveformAnimation()
+            if (showWaveform) {
+                binding.waveformView.setImageResource(R.drawable.ic_waveform_idle)
+            }
+        }
+        val showStatus = state != UiState.IDLE || statusIsError || !hasOutput
+        binding.statusText.visibility = if (showStatus) View.VISIBLE else View.GONE
+    }
+
+    private fun startWaveformAnimation() {
+        if (waveformAnimator == null) {
+            val scaleY = ObjectAnimator.ofFloat(binding.waveformView, View.SCALE_Y, 0.72f, 1.15f).apply {
+                duration = WAVEFORM_DURATION_MS
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+            }
+            val alpha = ObjectAnimator.ofFloat(binding.waveformView, View.ALPHA, 0.65f, 1f).apply {
+                duration = WAVEFORM_DURATION_MS
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+            }
+            waveformAnimator = AnimatorSet().apply { playTogether(scaleY, alpha) }
+        }
+        if (waveformAnimator?.isRunning != true) {
+            waveformAnimator?.start()
+        }
+    }
+
+    private fun stopWaveformAnimation() {
+        waveformAnimator?.cancel()
+        binding.waveformView.scaleY = 1f
+        binding.waveformView.alpha = 1f
     }
 
     private fun updateEditingMode(): Boolean {
@@ -517,6 +574,17 @@ class MainActivity : AppCompatActivity() {
         binding.languageCard.visibility = visibility
         binding.fileCardRow.visibility = visibility
         binding.micSection.visibility = visibility
+        val outputParams = binding.outputSection.layoutParams as ViewGroup.MarginLayoutParams
+        val desiredTop = if (imeVisible) {
+            resources.getDimensionPixelSize(R.dimen.card_header_gap)
+        } else {
+            resources.getDimensionPixelSize(R.dimen.section_gap)
+        }
+        if (outputParams.topMargin != desiredTop) {
+            outputParams.topMargin = desiredTop
+            binding.outputSection.layoutParams = outputParams
+            return true
+        }
         return changed
     }
 
@@ -526,12 +594,13 @@ class MainActivity : AppCompatActivity() {
         }
         val sectionHeight = binding.outputSection.height
         val headerHeight = binding.outputHeader.height
+        val dividerHeight = binding.outputDivider.height
         val actionsHeight = binding.outputActions.height
         if (sectionHeight <= 0 || headerHeight <= 0 || actionsHeight <= 0) {
             return
         }
         val cardMargins = binding.outputCard.layoutParams as ViewGroup.MarginLayoutParams
-        val availableHeight = (sectionHeight - headerHeight - actionsHeight -
+        val availableHeight = (sectionHeight - headerHeight - dividerHeight - actionsHeight -
             cardMargins.topMargin - cardMargins.bottomMargin).coerceAtLeast(0)
         val minHeight = minOf(
             resources.getDimensionPixelSize(R.dimen.output_text_min_height),
@@ -546,6 +615,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showStatus(message: String, isError: Boolean = false) {
+        statusIsError = isError
         binding.statusText.text = message
         binding.statusText.setTextColor(
             ContextCompat.getColor(
@@ -553,6 +623,7 @@ class MainActivity : AppCompatActivity() {
                 if (isError) R.color.md_error else R.color.md_on_surface_variant
             )
         )
+        updateStateChrome()
     }
 
     private fun copyText() {
@@ -615,14 +686,15 @@ class MainActivity : AppCompatActivity() {
         dictationJob?.cancel()
         timerJob?.cancel()
         pulseAnimators.forEach { it.cancel() }
+        waveformAnimator?.cancel()
         super.onDestroy()
     }
 
     companion object {
         private const val TIMER_STEP_MS = 250L
         private const val PULSE_DURATION_MS = 1400L
+        private const val WAVEFORM_DURATION_MS = 550L
         private const val PULSE_SCALE = 1.25f
         private const val PULSE_ALPHA = 0.7f
-        private const val MENU_DELETE = 1
     }
 }

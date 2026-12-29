@@ -4,6 +4,7 @@
     <string name="app_name">Галасавы тэкст</string>
     <string name="app_subtitle" translatable="false">TinyASR · ARM64</string>
     <string name="chip_offline">Афлайн</string>
+    <string name="offline_pill_content_description">Афлайн · Налады</string>
     <string name="language_prompt">Мова распазнавання</string>
     <string name="language_be">Беларуская</string>
     <string name="language_ru">Руская</string>
@@ -17,15 +18,15 @@
     <string name="mic_decoding">Апрацоўка аўдыя…</string>
     <string name="audio_file_title">Аўдыяфайл</string>
     <string name="audio_file_subtitle">Распазнаць файл</string>
-    <string name="clear_title">Новы тэкст</string>
-    <string name="clear_subtitle">Ачысціць вынік</string>
+    <string name="clear_title">Ачысціць</string>
+    <string name="clear_subtitle">Новы тэкст</string>
     <string name="copy">Капіяваць</string>
     <string name="share">Падзяліцца</string>
     <string name="delete">Выдаліць</string>
     <string name="edit_text">Рэдагаваць тэкст</string>
     <string name="output_label">Распазнаны тэкст</string>
     <string name="output_hint">Тут з’явіцца распазнаны тэкст</string>
-    <string name="local_caption">На прыладзе · Без інтэрнэту</string>
+    <string name="local_caption">Лакальнае распазнаванне · Без інтэрнэту</string>
     <string name="counter_format" translatable="false">%1$s · %2$s</string>
     <plurals name="word_count">
         <item quantity="one">%1$d слова</item>
