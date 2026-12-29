@@ -1,18 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TinyASR Dictation</string>
-    <string name="offline_notice">Офлайн • TinyASR • ARM64</string>
+    <string name="app_subtitle">Офлайн-распознавание речи</string>
+    <string name="chip_offline">Офлайн</string>
     <string name="language_prompt">Язык речи</string>
     <string name="language_be">Белорусский</string>
     <string name="language_ru">Русский</string>
     <string name="language_en">Английский</string>
     <string name="record">Начать запись</string>
-    <string name="stop">Остановить</string>
+    <string name="stop">Остановить запись</string>
+    <string name="mic_preparing">Подготовка…</string>
+    <string name="mic_recognizing">Распознавание…</string>
     <string name="copy">Копировать</string>
     <string name="clear">Очистить</string>
     <string name="share">Поделиться</string>
+    <string name="edit_text">Редактировать текст</string>
     <string name="output_label">Распознанный текст</string>
     <string name="output_hint">Здесь появится распознанный текст</string>
+    <plurals name="word_count">
+        <item quantity="one">%1$d слово</item>
+        <item quantity="few">%1$d слова</item>
+        <item quantity="many">%1$d слов</item>
+        <item quantity="other">%1$d слова</item>
+    </plurals>
+    <plurals name="char_count">
+        <item quantity="one">%1$d символ</item>
+        <item quantity="few">%1$d символа</item>
+        <item quantity="many">%1$d символов</item>
+        <item quantity="other">%1$d символа</item>
+    </plurals>
     <string name="status_idle">Выберите язык и нажмите «Начать запись»</string>
     <string name="status_preparing">Подготовка офлайн-моделей…</string>
     <string name="status_recording">Запись… Говорите сейчас</string>
@@ -24,4 +40,8 @@
     <string name="status_error">Ошибка: %1$s</string>
     <string name="status_copied">Текст скопирован</string>
     <string name="share_title">Поделиться текстом</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_about">Версия %1$s\nДвижок TinyASR работает полностью офлайн: аудио и текст не покидают устройство.</string>
+    <string name="settings_open_system">Настройки приложения</string>
+    <string name="settings_close">Закрыть</string>
 </resources>

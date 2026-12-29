@@ -1,18 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TinyASR Dictation</string>
-    <string name="offline_notice">Offline • TinyASR • ARM64</string>
+    <string name="app_subtitle">Offline speech recognition</string>
+    <string name="chip_offline">Offline</string>
     <string name="language_prompt">Speech language</string>
     <string name="language_be">Belarusian</string>
     <string name="language_ru">Russian</string>
     <string name="language_en">English</string>
     <string name="record">Start recording</string>
-    <string name="stop">Stop</string>
+    <string name="stop">Stop recording</string>
+    <string name="mic_preparing">Preparing…</string>
+    <string name="mic_recognizing">Recognizing…</string>
     <string name="copy">Copy</string>
     <string name="clear">Clear</string>
     <string name="share">Share</string>
+    <string name="edit_text">Edit text</string>
     <string name="output_label">Recognized text</string>
     <string name="output_hint">Recognized text will appear here</string>
+    <plurals name="word_count">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <plurals name="char_count">
+        <item quantity="one">%1$d character</item>
+        <item quantity="other">%1$d characters</item>
+    </plurals>
     <string name="status_idle">Select a language and tap “Start recording”</string>
     <string name="status_preparing">Preparing offline models…</string>
     <string name="status_recording">Recording… Speak now</string>
@@ -24,4 +36,8 @@
     <string name="status_error">Error: %1$s</string>
     <string name="status_copied">Text copied</string>
     <string name="share_title">Share text</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_about">Version %1$s\nThe TinyASR engine works fully offline: audio and text never leave the device.</string>
+    <string name="settings_open_system">App settings</string>
+    <string name="settings_close">Close</string>
 </resources>
