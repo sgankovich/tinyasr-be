@@ -11,6 +11,8 @@
     <string name="stop">Stop recording</string>
     <string name="mic_preparing">Preparing…</string>
     <string name="mic_recognizing">Recognizing…</string>
+    <string name="mic_decoding">Processing audio…</string>
+    <string name="audio_file_button">Recognize audio file</string>
     <string name="copy">Copy</string>
     <string name="clear">Clear</string>
     <string name="share">Share</string>
@@ -25,11 +27,14 @@
         <item quantity="one">%1$d character</item>
         <item quantity="other">%1$d characters</item>
     </plurals>
-    <string name="status_idle">Select a language and tap “Start recording”</string>
+    <string name="status_idle">Select a language, tap “Start recording” or choose an audio file</string>
     <string name="status_preparing">Preparing offline models…</string>
     <string name="status_recording">Recording… Speak now</string>
     <string name="status_stopping">Finishing recording…</string>
     <string name="status_recognizing">Recognizing on device…</string>
+    <string name="status_decoding">Processing audio file…</string>
+    <string name="status_audio_unsupported">Unsupported or corrupted audio file</string>
+    <string name="status_audio_empty">No audio found in the file</string>
     <string name="status_ready">Done. Recognition completed offline</string>
     <string name="status_no_speech">No text recognized. Please try again</string>
     <string name="status_permission_denied">Microphone permission is required to record</string>
