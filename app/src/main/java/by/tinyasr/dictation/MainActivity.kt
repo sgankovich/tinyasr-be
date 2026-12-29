@@ -136,9 +136,9 @@ class MainActivity : AppCompatActivity() {
         )
         binding.languageCard.setOnClickListener { showLanguageSheet() }
         setState(UiState.IDLE)
-        showStatus(getString(R.string.status_idle))
+        clearStatus()
         updateCounter()
-        updateOutputVisibility()
+        updateLayoutForState()
     }
 
     private fun showLanguageSheet() {
@@ -169,10 +169,8 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 updateCounter()
                 updateActionButtons()
-                updateOutputVisibility()
             }
         })
-        binding.outputText.setOnFocusChangeListener { _, _ -> updateOutputVisibility() }
     }
 
     private fun setupOutputLayout() {
@@ -214,7 +212,7 @@ class MainActivity : AppCompatActivity() {
                 bodyRight + systemBars.right,
                 bodyBottom + maxOf(systemBars.bottom, ime.bottom)
             )
-            updateOutputVisibility()
+            updateLayoutForState()
             windowInsets
         }
         ViewCompat.requestApplyInsets(binding.mainContent)
@@ -502,6 +500,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateCounter() {
         val text = binding.outputText.text.toString()
+        val showCounter = text.isNotBlank()
+        binding.counterText.visibility = if (showCounter) View.VISIBLE else View.GONE
+        if (!showCounter) {
+            binding.counterText.text = ""
+            return
+        }
         val words = text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
         val chars = text.length
         val wordsText = resources.getQuantityString(R.plurals.word_count, words, words)
@@ -522,36 +526,27 @@ class MainActivity : AppCompatActivity() {
         binding.clearCard.alpha = if (enabled) 1f else 0.5f
     }
 
-    private fun updateOutputVisibility() {
-        val show = binding.outputText.text.isNotBlank() ||
-            binding.outputText.hasFocus() || imeVisible
-        val visibility = if (show) View.VISIBLE else View.GONE
-        val outputChanged = binding.outputSection.visibility != visibility
-        binding.outputSection.visibility = visibility
-        binding.emptySpacer.visibility = if (show) View.GONE else View.VISIBLE
+    private fun updateLayoutForState() {
         val editingChanged = updateEditingMode()
         updateStateChrome()
-        if (outputChanged || editingChanged) {
+        if (editingChanged) {
             binding.outputSection.post { updateOutputTextMaxHeight() }
         }
     }
 
     private fun updateStateChrome() {
-        val hasOutput = binding.outputSection.visibility == View.VISIBLE
         val recording = state == UiState.RECORDING
-        val showWaveform = recording || (state == UiState.IDLE && !hasOutput)
+        val showWaveform = recording
         binding.waveformView.visibility = if (showWaveform) View.VISIBLE else View.GONE
         if (recording) {
             binding.waveformView.setImageResource(R.drawable.ic_waveform_recording)
             startWaveformAnimation()
         } else {
             stopWaveformAnimation()
-            if (showWaveform) {
-                binding.waveformView.setImageResource(R.drawable.ic_waveform_idle)
-            }
         }
-        val showStatus = state != UiState.IDLE || statusIsError || !hasOutput
+        val showStatus = state != UiState.IDLE || statusIsError
         binding.statusText.visibility = if (showStatus) View.VISIBLE else View.GONE
+        binding.outputSection.post { updateOutputTextMaxHeight() }
     }
 
     private fun startWaveformAnimation() {
@@ -583,10 +578,14 @@ class MainActivity : AppCompatActivity() {
         val visibility = if (imeVisible) View.GONE else View.VISIBLE
         var changed = binding.languageCard.visibility != visibility ||
             binding.fileCardRow.visibility != visibility ||
-            binding.micSection.visibility != visibility
+            binding.micSection.visibility != visibility ||
+            binding.headerWaves.visibility != visibility ||
+            binding.headerFade.visibility != visibility
         binding.languageCard.visibility = visibility
         binding.fileCardRow.visibility = visibility
         binding.micSection.visibility = visibility
+        binding.headerWaves.visibility = visibility
+        binding.headerFade.visibility = visibility
         val desiredHeaderBottom = if (imeVisible) {
             resources.getDimensionPixelSize(R.dimen.screen_padding_top)
         } else {
@@ -640,12 +639,18 @@ class MainActivity : AppCompatActivity() {
             resources.getDimensionPixelSize(R.dimen.output_text_min_height),
             availableHeight
         )
-        if (binding.outputText.getMinHeight() != minHeight) {
-            binding.outputText.setMinHeight(minHeight)
+        if (binding.outputText.minHeight != minHeight) {
+            binding.outputText.minHeight = minHeight
         }
-        if (binding.outputText.getMaxHeight() != availableHeight) {
-            binding.outputText.setMaxHeight(availableHeight)
+        if (binding.outputText.maxHeight != availableHeight) {
+            binding.outputText.maxHeight = availableHeight
         }
+    }
+
+    private fun clearStatus() {
+        statusIsError = false
+        binding.statusText.text = ""
+        updateStateChrome()
     }
 
     private fun showStatus(message: String, isError: Boolean = false) {
@@ -674,9 +679,9 @@ class MainActivity : AppCompatActivity() {
         binding.outputText.clearFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(binding.outputText.windowToken, 0)
-        showStatus(getString(R.string.status_idle))
+        clearStatus()
         updateActionButtons()
-        updateOutputVisibility()
+        updateLayoutForState()
     }
 
     private fun editText() {

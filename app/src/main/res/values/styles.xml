@@ -2,12 +2,14 @@
 <resources>
     <style name="TextAppearance.TinyAsr.Title" parent="android:TextAppearance">
         <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:textSize">@dimen/title_max_text_size</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <style name="TextAppearance.TinyAsr.SectionHeader" parent="android:TextAppearance">
         <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:textSize">@dimen/section_header_text_size</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
@@ -15,6 +17,12 @@
     <style name="TextAppearance.TinyAsr.Body" parent="android:TextAppearance">
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/body_text_size</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.TinyAsr.Output" parent="android:TextAppearance">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">@dimen/output_text_size</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 

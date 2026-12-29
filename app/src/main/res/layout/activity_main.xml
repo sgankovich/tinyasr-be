@@ -16,6 +16,7 @@
         android:background="@drawable/bg_header_gradient">
 
         <ImageView
+            android:id="@+id/headerWaves"
             android:layout_width="match_parent"
             android:layout_height="@dimen/header_wave_height"
             android:layout_gravity="bottom"
@@ -24,6 +25,7 @@
             android:src="@drawable/bg_header_waves" />
 
         <View
+            android:id="@+id/headerFade"
             android:layout_width="match_parent"
             android:layout_height="@dimen/header_wave_height"
             android:layout_gravity="bottom"
@@ -140,26 +142,32 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/languageCard"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/language_card_height"
+            android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/language_card_overlap"
             android:clickable="true"
             android:focusable="true"
+            android:minHeight="@dimen/language_card_height"
             app:cardBackgroundColor="@color/md_surface_container"
             app:cardCornerRadius="@dimen/card_corner_radius"
             app:cardElevation="@dimen/card_elevation"
             app:rippleColor="?attr/colorControlHighlight"
-            app:strokeWidth="0dp">
+            app:strokeColor="@color/card_stroke"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:gravity="center_vertical"
+                android:minHeight="@dimen/language_card_height"
                 android:orientation="horizontal"
-                android:padding="@dimen/card_padding">
+                android:paddingStart="@dimen/card_padding_horizontal"
+                android:paddingTop="@dimen/card_padding"
+                android:paddingEnd="@dimen/card_padding_horizontal"
+                android:paddingBottom="@dimen/card_padding">
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="@dimen/language_icon_size"
+                    android:layout_height="@dimen/language_icon_size"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_globe"
                     app:tint="?attr/colorPrimary" />
@@ -175,7 +183,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
-                        android:letterSpacing="0.08"
+                        android:letterSpacing="0.06"
                         android:maxLines="1"
                         android:text="@string/language_prompt"
                         android:textAllCaps="true"
@@ -190,12 +198,13 @@
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.TinyAsr.Body"
-                        android:textSize="@dimen/language_value_text_size" />
+                        android:textSize="@dimen/language_value_text_size"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="@dimen/language_chevron_size"
+                    android:layout_height="@dimen/language_chevron_size"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_arrow_drop_down"
                     app:tint="?attr/colorOnSurfaceVariant" />
@@ -208,8 +217,7 @@
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/section_gap"
             android:layout_weight="1"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:orientation="vertical">
 
             <LinearLayout
                 android:id="@+id/outputHeader"
@@ -248,35 +256,37 @@
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/outputCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
                 android:layout_marginTop="@dimen/card_header_gap"
+                android:layout_weight="1"
                 app:cardBackgroundColor="@color/md_surface_container"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="@dimen/card_elevation"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:orientation="vertical">
 
                     <EditText
                         android:id="@+id/outputText"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
                         android:background="@android:color/transparent"
                         android:fadeScrollbars="true"
                         android:gravity="top|start"
                         android:hint="@string/output_hint"
                         android:importantForAutofill="no"
                         android:inputType="textMultiLine|textCapSentences"
-                        android:lineSpacingMultiplier="1.2"
-                        android:maxHeight="@dimen/output_text_min_height"
+                        android:lineSpacingMultiplier="1.25"
                         android:minHeight="@dimen/output_text_min_height"
                         android:overScrollMode="ifContentScrolls"
                         android:padding="@dimen/output_text_padding"
                         android:scrollbars="vertical"
-                        android:textAppearance="@style/TextAppearance.TinyAsr.Body"
+                        android:textAppearance="@style/TextAppearance.TinyAsr.Output"
                         android:textColorHint="?attr/colorOnSurfaceVariant" />
 
                     <View
@@ -327,26 +337,12 @@
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <View
-                android:id="@+id/outputCardSpacer"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:importantForAccessibility="no" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/emptySpacer"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:id="@+id/fileCardRow"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/file_card_height"
+            android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/section_gap_small"
             android:baselineAligned="false"
             android:orientation="horizontal">
@@ -359,22 +355,26 @@
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
+                android:minHeight="@dimen/file_card_height"
                 app:cardBackgroundColor="@color/md_surface_variant"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="0dp"
                 app:rippleColor="?attr/colorControlHighlight"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/tile_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
                     android:gravity="center"
+                    android:minHeight="@dimen/file_card_height"
                     android:orientation="vertical"
                     android:padding="@dimen/file_card_padding">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="@dimen/file_icon_size"
+                        android:layout_height="@dimen/file_icon_size"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_audio_file"
                         app:tint="?attr/colorPrimary" />
@@ -395,7 +395,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:gravity="center"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/audio_file_subtitle"
                         android:textAppearance="@style/TextAppearance.TinyAsr.Caption" />
                 </LinearLayout>
@@ -409,22 +409,26 @@
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
+                android:minHeight="@dimen/file_card_height"
                 app:cardBackgroundColor="@color/md_surface_variant"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="0dp"
                 app:rippleColor="?attr/colorControlHighlight"
-                app:strokeWidth="0dp">
+                app:strokeColor="@color/tile_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
                     android:gravity="center"
+                    android:minHeight="@dimen/file_card_height"
                     android:orientation="vertical"
                     android:padding="@dimen/file_card_padding">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="@dimen/file_icon_size"
+                        android:layout_height="@dimen/file_icon_size"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_delete"
                         app:tint="?attr/colorPrimary" />
@@ -445,7 +449,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:gravity="center"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/clear_subtitle"
                         android:textAppearance="@style/TextAppearance.TinyAsr.Caption" />
                 </LinearLayout>
@@ -468,7 +472,7 @@
                 android:layout_marginBottom="@dimen/waveform_margin"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_waveform_idle"
-                android:visibility="visible" />
+                android:visibility="gone" />
 
             <FrameLayout
                 android:id="@+id/micFrame"
@@ -570,37 +574,8 @@
                 android:maxLines="2"
                 android:paddingStart="@dimen/status_horizontal_padding"
                 android:paddingEnd="@dimen/status_horizontal_padding"
-                android:text="@string/status_idle"
                 android:textAppearance="@style/TextAppearance.TinyAsr.Caption"
                 android:visibility="gone" />
-
-            <LinearLayout
-                android:id="@+id/localCaptionRow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/caption_margin"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp">
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginEnd="6dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_wifi_off"
-                    app:tint="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:id="@+id/localCaption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/local_caption"
-                    android:textAppearance="@style/TextAppearance.TinyAsr.Caption" />
-            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

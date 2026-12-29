@@ -26,7 +26,6 @@
     <string name="edit_text">Рэдагаваць тэкст</string>
     <string name="output_label">Распазнаны тэкст</string>
     <string name="output_hint">Тут з’явіцца распазнаны тэкст</string>
-    <string name="local_caption">Лакальнае распазнаванне · Без інтэрнэту</string>
     <string name="counter_format" translatable="false">%1$s · %2$s</string>
     <plurals name="word_count">
         <item quantity="one">%1$d слова</item>
@@ -40,7 +39,6 @@
         <item quantity="many">%1$d сімвалаў</item>
         <item quantity="other">%1$d сімвала</item>
     </plurals>
-    <string name="status_idle">Націсніце мікрафон або абярыце файл</string>
     <string name="status_preparing">Падрыхтоўка афлайн-мадэляў…</string>
     <string name="status_recording">Запіс… Гаворыце зараз</string>
     <string name="status_stopping">Завяршэнне запісу…</string>
