@@ -64,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     private var waveformAnimator: AnimatorSet? = null
     private var imeVisible = false
     private var statusIsError = false
+    private var initialHeaderBottomPadding = 0
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -187,7 +188,7 @@ class MainActivity : AppCompatActivity() {
         val headerLeft = binding.headerBar.paddingLeft
         val headerTop = binding.headerBar.paddingTop
         val headerRight = binding.headerBar.paddingRight
-        val headerBottom = binding.headerBar.paddingBottom
+        initialHeaderBottomPadding = binding.headerBar.paddingBottom
         val bodyLeft = binding.bodyContent.paddingLeft
         val bodyTop = binding.bodyContent.paddingTop
         val bodyRight = binding.bodyContent.paddingRight
@@ -195,6 +196,12 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContent) { _, windowInsets ->
             val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            imeVisible = ime.bottom > 0
+            val headerBottom = if (imeVisible) {
+                resources.getDimensionPixelSize(R.dimen.screen_padding_top)
+            } else {
+                initialHeaderBottomPadding
+            }
             binding.headerBar.setPadding(
                 headerLeft + systemBars.left,
                 headerTop + systemBars.top,
@@ -207,7 +214,6 @@ class MainActivity : AppCompatActivity() {
                 bodyRight + systemBars.right,
                 bodyBottom + maxOf(systemBars.bottom, ime.bottom)
             )
-            imeVisible = ime.bottom > 0
             updateOutputVisibility()
             windowInsets
         }
@@ -377,7 +383,7 @@ class MainActivity : AppCompatActivity() {
         binding.audioFileCard.alpha = if (idle) 1f else 0.5f
         when (newState) {
             UiState.IDLE -> {
-                binding.micFab.setBackgroundResource(R.drawable.bg_mic_idle)
+                setMicBackground(R.drawable.bg_mic_idle)
                 ImageViewCompat.setImageTintList(
                     binding.micFab,
                     ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_idle_icon))
@@ -387,7 +393,7 @@ class MainActivity : AppCompatActivity() {
                 binding.micLabel.setText(R.string.record)
             }
             UiState.RECORDING -> {
-                binding.micFab.setBackgroundResource(R.drawable.bg_mic_recording)
+                setMicBackground(R.drawable.bg_mic_recording)
                 ImageViewCompat.setImageTintList(
                     binding.micFab,
                     ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_recording_icon))
@@ -397,7 +403,7 @@ class MainActivity : AppCompatActivity() {
                 binding.micLabel.setText(R.string.stop)
             }
             UiState.ERROR -> {
-                binding.micFab.setBackgroundResource(R.drawable.bg_mic_error)
+                setMicBackground(R.drawable.bg_mic_error)
                 ImageViewCompat.setImageTintList(
                     binding.micFab,
                     ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_error_icon))
@@ -434,11 +440,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showBusyFab(labelRes: Int) {
-        binding.micFab.setBackgroundResource(R.drawable.bg_mic_processing)
+        setMicBackground(R.drawable.bg_mic_processing)
         ImageViewCompat.setImageTintList(binding.micFab, null)
         binding.micFab.setImageDrawable(null)
         binding.micFab.contentDescription = getString(labelRes)
         binding.micLabel.setText(labelRes)
+    }
+
+    private fun setMicBackground(drawableRes: Int) {
+        val iconPadding = ((resources.getDimensionPixelSize(R.dimen.mic_button_size) -
+            resources.getDimensionPixelSize(R.dimen.mic_icon_size)) / 2).coerceAtLeast(0)
+        binding.micFab.setBackgroundResource(drawableRes)
+        binding.micFab.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
     }
 
     private fun startPulse() {
@@ -568,12 +581,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateEditingMode(): Boolean {
         val visibility = if (imeVisible) View.GONE else View.VISIBLE
-        val changed = binding.languageCard.visibility != visibility ||
+        var changed = binding.languageCard.visibility != visibility ||
             binding.fileCardRow.visibility != visibility ||
             binding.micSection.visibility != visibility
         binding.languageCard.visibility = visibility
         binding.fileCardRow.visibility = visibility
         binding.micSection.visibility = visibility
+        val desiredHeaderBottom = if (imeVisible) {
+            resources.getDimensionPixelSize(R.dimen.screen_padding_top)
+        } else {
+            initialHeaderBottomPadding
+        }
+        if (binding.headerBar.paddingBottom != desiredHeaderBottom) {
+            binding.headerBar.setPadding(
+                binding.headerBar.paddingLeft,
+                binding.headerBar.paddingTop,
+                binding.headerBar.paddingRight,
+                desiredHeaderBottom
+            )
+            changed = true
+        }
         val outputParams = binding.outputSection.layoutParams as ViewGroup.MarginLayoutParams
         val desiredTop = if (imeVisible) {
             resources.getDimensionPixelSize(R.dimen.card_header_gap)
@@ -583,7 +610,7 @@ class MainActivity : AppCompatActivity() {
         if (outputParams.topMargin != desiredTop) {
             outputParams.topMargin = desiredTop
             binding.outputSection.layoutParams = outputParams
-            return true
+            changed = true
         }
         return changed
     }
@@ -599,9 +626,16 @@ class MainActivity : AppCompatActivity() {
         if (sectionHeight <= 0 || headerHeight <= 0 || actionsHeight <= 0) {
             return
         }
+        val headerMargins = binding.outputHeader.layoutParams as ViewGroup.MarginLayoutParams
         val cardMargins = binding.outputCard.layoutParams as ViewGroup.MarginLayoutParams
-        val availableHeight = (sectionHeight - headerHeight - dividerHeight - actionsHeight -
-            cardMargins.topMargin - cardMargins.bottomMargin).coerceAtLeast(0)
+        val dividerMargins = binding.outputDivider.layoutParams as ViewGroup.MarginLayoutParams
+        val actionsMargins = binding.outputActions.layoutParams as ViewGroup.MarginLayoutParams
+        val availableHeight = (sectionHeight -
+            headerHeight - headerMargins.topMargin - headerMargins.bottomMargin -
+            cardMargins.topMargin - cardMargins.bottomMargin -
+            binding.outputCard.paddingTop - binding.outputCard.paddingBottom -
+            dividerHeight - dividerMargins.topMargin - dividerMargins.bottomMargin -
+            actionsHeight - actionsMargins.topMargin - actionsMargins.bottomMargin).coerceAtLeast(0)
         val minHeight = minOf(
             resources.getDimensionPixelSize(R.dimen.output_text_min_height),
             availableHeight

@@ -21,7 +21,7 @@
     <dimen name="language_card_height">74dp</dimen>
     <dimen name="language_value_margin">4dp</dimen>
     <dimen name="language_value_text_size">18sp</dimen>
-    <dimen name="output_text_padding">20dp</dimen>
+    <dimen name="output_text_padding">16dp</dimen>
     <dimen name="output_text_min_height">112dp</dimen>
     <dimen name="output_actions_height">56dp</dimen>
     <dimen name="actions_bottom_padding">6dp</dimen>
@@ -37,6 +37,7 @@
     <dimen name="mic_halo_size">124dp</dimen>
     <dimen name="mic_halo_outer_size">142dp</dimen>
     <dimen name="mic_icon_size">38dp</dimen>
+    <dimen name="mic_icon_padding">34dp</dimen>
     <dimen name="timer_margin">6dp</dimen>
     <dimen name="mic_label_margin">10dp</dimen>
     <dimen name="status_margin">4dp</dimen>
