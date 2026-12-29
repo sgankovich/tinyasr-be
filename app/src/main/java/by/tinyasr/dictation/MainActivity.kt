@@ -20,6 +20,9 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -38,6 +41,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.widget.ImageViewCompat
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.lifecycleScope
 import by.tinyasr.dictation.databinding.ActivityMainBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -45,6 +49,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +76,14 @@ class MainActivity : AppCompatActivity() {
     private var imeVisible = false
     private var statusIsError = false
     private var initialHeaderBottomPadding = 0
+    private var layoutAdaptation = LayoutAdaptation(
+        useCompactChrome = false,
+        hideTileSubtitles = false,
+        preferScrollableOutput = false,
+        stackDialogActions = false
+    )
+    private var bodyScrollableMode = false
+    private var lastCounterSummary = ""
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -104,7 +117,12 @@ class MainActivity : AppCompatActivity() {
         }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        layoutAdaptation = LayoutAdaptation.from(
+            fontScale = resources.configuration.fontScale,
+            screenHeightDp = resources.configuration.screenHeightDp
+        )
         applyHeaderBrand()
+        applyResponsiveChrome()
 
         selectedLanguage = Language.fromCode(preferences.getString("language", Language.BE.code))
         binding.languageValue.text = getString(selectedLanguage.labelRes)
@@ -201,16 +219,113 @@ class MainActivity : AppCompatActivity() {
                 updateActionButtons()
             }
         })
+        binding.outputText.setOnTouchListener { view, event ->
+            if (bodyScrollableMode && (view.canScrollVertically(-1) || view.canScrollVertically(1))) {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            false
+        }
     }
 
     private fun setupOutputLayout() {
+        binding.bodyScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateOutputTextMaxHeight()
+        }
+        binding.outputHeaderRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateCounterPlacement()
+        }
         binding.outputSection.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateOutputTextMaxHeight()
         }
         binding.outputActions.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateOutputTextMaxHeight()
         }
+        binding.languageCard.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateOutputTextMaxHeight()
+        }
+        binding.fileCardRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateOutputTextMaxHeight()
+        }
+        binding.micSection.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateOutputTextMaxHeight()
+        }
     }
+
+    private fun applyResponsiveChrome() {
+        val subtitleVisibility = if (layoutAdaptation.hideTileSubtitles) View.GONE else View.VISIBLE
+        binding.audioFileSubtitle.visibility = subtitleVisibility
+        binding.clearSubtitle.visibility = subtitleVisibility
+
+        if (resources.configuration.fontScale >= 1.5f) {
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                binding.audioFileTitle,
+                14,
+                22,
+                1,
+                TypedValue.COMPLEX_UNIT_DIP
+            )
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                binding.clearTitle,
+                14,
+                22,
+                1,
+                TypedValue.COMPLEX_UNIT_DIP
+            )
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                binding.appTitle,
+                16,
+                28,
+                1,
+                TypedValue.COMPLEX_UNIT_DIP
+            )
+            if (layoutAdaptation.hideTileSubtitles) {
+                binding.audioFileCard.contentDescription =
+                    "${getString(R.string.audio_file_title)}. ${getString(R.string.audio_file_subtitle)}"
+                binding.clearCard.contentDescription =
+                    "${getString(R.string.clear_title)}. ${getString(R.string.clear_subtitle)}"
+            }
+        }
+
+        if (!layoutAdaptation.useCompactChrome) {
+            return
+        }
+
+        val densePad = dp(8)
+        val denseSmallGap = dp(6)
+        binding.languageCardContent.setPadding(
+            binding.languageCardContent.paddingLeft,
+            densePad,
+            binding.languageCardContent.paddingRight,
+            densePad
+        )
+        val compactTileHeight = dp(52)
+        binding.audioFileCard.minimumHeight = compactTileHeight
+        binding.audioFileCardContent.minimumHeight = compactTileHeight
+        binding.audioFileCardContent.setPadding(densePad, densePad, densePad, densePad)
+        binding.clearCard.minimumHeight = compactTileHeight
+        binding.clearCardContent.minimumHeight = compactTileHeight
+        binding.clearCardContent.setPadding(densePad, densePad, densePad, densePad)
+
+        (binding.fileCardRow.layoutParams as ViewGroup.MarginLayoutParams).topMargin = denseSmallGap
+        (binding.micSection.layoutParams as ViewGroup.MarginLayoutParams).topMargin = denseSmallGap
+        (binding.outputCard.layoutParams as ViewGroup.MarginLayoutParams).topMargin = dp(4)
+
+        val compactHeaderBottom = dp(20)
+        binding.headerBar.setPadding(
+            binding.headerBar.paddingLeft,
+            binding.headerBar.paddingTop,
+            binding.headerBar.paddingRight,
+            compactHeaderBottom
+        )
+        (binding.languageCard.layoutParams as ViewGroup.MarginLayoutParams).topMargin = -dp(14)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private fun applyWindowInsets() {
         val headerLeft = binding.headerBar.paddingLeft
@@ -518,16 +633,52 @@ class MainActivity : AppCompatActivity() {
     private fun updateCounter() {
         val text = binding.outputText.text.toString()
         val showCounter = text.isNotBlank()
-        binding.counterText.visibility = if (showCounter) View.VISIBLE else View.GONE
         if (!showCounter) {
+            lastCounterSummary = ""
             binding.counterText.text = ""
+            binding.counterText.visibility = View.GONE
+            binding.counterTextStacked.text = ""
+            binding.counterTextStacked.visibility = View.GONE
             return
         }
         val words = text.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
         val chars = text.length
         val wordsText = resources.getQuantityString(R.plurals.word_count, words, words)
         val charsText = resources.getQuantityString(R.plurals.char_count, chars, chars)
-        binding.counterText.text = getString(R.string.counter_format, wordsText, charsText)
+        lastCounterSummary = getString(R.string.counter_format, wordsText, charsText)
+        binding.counterText.text = lastCounterSummary
+        binding.counterTextStacked.text = lastCounterSummary
+        updateCounterPlacement()
+    }
+
+    private fun updateCounterPlacement() {
+        if (lastCounterSummary.isEmpty()) {
+            binding.counterText.visibility = View.GONE
+            binding.counterTextStacked.visibility = View.GONE
+            return
+        }
+        val rowWidth = binding.outputHeaderRow.width -
+            binding.outputHeaderRow.paddingLeft - binding.outputHeaderRow.paddingRight
+        if (rowWidth <= 0) {
+            binding.counterText.visibility = View.VISIBLE
+            binding.counterTextStacked.visibility = View.GONE
+            return
+        }
+        val iconMargins = binding.outputHeaderIcon.layoutParams as ViewGroup.MarginLayoutParams
+        val leadingWidth = binding.outputHeaderIcon.width +
+            iconMargins.marginStart + iconMargins.marginEnd
+        val counterMargins = binding.counterText.layoutParams as ViewGroup.MarginLayoutParams
+        val labelWidth = binding.outputLabel.paint.measureText(binding.outputLabel.text.toString())
+        val counterWidth = binding.counterText.paint.measureText(lastCounterSummary)
+        val stack = LayoutAdaptation.shouldStackCounter(
+            availableWidthPx = rowWidth,
+            leadingWidthPx = leadingWidth,
+            labelWidthPx = labelWidth,
+            counterWidthPx = counterWidth,
+            gapPx = counterMargins.marginStart
+        )
+        binding.counterText.visibility = if (stack) View.GONE else View.VISIBLE
+        binding.counterTextStacked.visibility = if (stack) View.VISIBLE else View.GONE
     }
 
     private fun updateActionButtons() {
@@ -618,10 +769,10 @@ class MainActivity : AppCompatActivity() {
             changed = true
         }
         val outputParams = binding.outputSection.layoutParams as ViewGroup.MarginLayoutParams
-        val desiredTop = if (imeVisible) {
-            resources.getDimensionPixelSize(R.dimen.card_header_gap)
-        } else {
-            resources.getDimensionPixelSize(R.dimen.section_gap)
+        val desiredTop = when {
+            imeVisible -> resources.getDimensionPixelSize(R.dimen.card_header_gap)
+            layoutAdaptation.useCompactChrome -> dp(6)
+            else -> resources.getDimensionPixelSize(R.dimen.section_gap)
         }
         if (outputParams.topMargin != desiredTop) {
             outputParams.topMargin = desiredTop
@@ -635,33 +786,99 @@ class MainActivity : AppCompatActivity() {
         if (binding.outputSection.visibility != View.VISIBLE) {
             return
         }
-        val sectionHeight = binding.outputSection.height
+        val viewportHeight = binding.bodyScrollView.height -
+            binding.bodyContent.paddingTop - binding.bodyContent.paddingBottom
         val headerHeight = binding.outputHeader.height
         val dividerHeight = binding.outputDivider.height
         val actionsHeight = binding.outputActions.height
-        if (sectionHeight <= 0 || headerHeight <= 0 || actionsHeight <= 0) {
+        if (viewportHeight <= 0 || headerHeight <= 0 || actionsHeight <= 0) {
             return
         }
         val headerMargins = binding.outputHeader.layoutParams as ViewGroup.MarginLayoutParams
         val cardMargins = binding.outputCard.layoutParams as ViewGroup.MarginLayoutParams
         val dividerMargins = binding.outputDivider.layoutParams as ViewGroup.MarginLayoutParams
         val actionsMargins = binding.outputActions.layoutParams as ViewGroup.MarginLayoutParams
-        val availableHeight = (sectionHeight -
-            headerHeight - headerMargins.topMargin - headerMargins.bottomMargin -
-            cardMargins.topMargin - cardMargins.bottomMargin -
-            binding.outputCard.paddingTop - binding.outputCard.paddingBottom -
-            dividerHeight - dividerMargins.topMargin - dividerMargins.bottomMargin -
-            actionsHeight - actionsMargins.topMargin - actionsMargins.bottomMargin).coerceAtLeast(0)
-        val minHeight = minOf(
-            resources.getDimensionPixelSize(R.dimen.output_text_min_height),
-            availableHeight
+        val outputSectionMargins = binding.outputSection.layoutParams as ViewGroup.MarginLayoutParams
+        val siblingHeight = listOf(binding.languageCard, binding.fileCardRow, binding.micSection)
+            .filter { it.visibility == View.VISIBLE }
+            .sumOf { view ->
+                val lp = view.layoutParams as ViewGroup.MarginLayoutParams
+                view.height + lp.topMargin + lp.bottomMargin
+            }
+        val fixedSectionHeight = (viewportHeight -
+            siblingHeight - outputSectionMargins.topMargin - outputSectionMargins.bottomMargin)
+            .coerceAtLeast(0)
+        val chromeOverhead = headerHeight + headerMargins.topMargin + headerMargins.bottomMargin +
+            cardMargins.topMargin + cardMargins.bottomMargin +
+            binding.outputCard.paddingTop + binding.outputCard.paddingBottom +
+            dividerHeight + dividerMargins.topMargin + dividerMargins.bottomMargin +
+            actionsHeight + actionsMargins.topMargin + actionsMargins.bottomMargin
+        val availableFixedTextHeight = (fixedSectionHeight - chromeOverhead).coerceAtLeast(0)
+        val minReadableHeight = LayoutAdaptation.minReadableOutputHeightPx(
+            baseMinHeightPx = resources.getDimensionPixelSize(R.dimen.output_text_min_height),
+            lineHeightPx = binding.outputText.lineHeight,
+            verticalPaddingPx = binding.outputText.paddingTop + binding.outputText.paddingBottom
         )
-        if (binding.outputText.minHeight != minHeight) {
-            binding.outputText.minHeight = minHeight
+        val shouldScroll = LayoutAdaptation.shouldScrollBody(
+            imeVisible = imeVisible,
+            preferScrollableOutput = layoutAdaptation.preferScrollableOutput,
+            availableOutputTextHeightPx = availableFixedTextHeight,
+            minReadableOutputHeightPx = minReadableHeight
+        )
+        applyBodyScrollMode(shouldScroll, minReadableHeight)
+
+        if (shouldScroll) {
+            val maxScrollableHeight = maxOf(minReadableHeight, (viewportHeight * 0.55f).roundToInt())
+            if (binding.outputText.minHeight != minReadableHeight) {
+                binding.outputText.minHeight = minReadableHeight
+            }
+            if (binding.outputText.maxHeight != maxScrollableHeight) {
+                binding.outputText.maxHeight = maxScrollableHeight
+            }
+        } else {
+            val sectionHeight = binding.outputSection.height.takeIf { it > 0 } ?: fixedSectionHeight
+            val availableHeight = (sectionHeight - chromeOverhead).coerceAtLeast(0)
+            val minHeight = minOf(
+                resources.getDimensionPixelSize(R.dimen.output_text_min_height),
+                availableHeight
+            )
+            if (binding.outputText.minHeight != minHeight) {
+                binding.outputText.minHeight = minHeight
+            }
+            if (binding.outputText.maxHeight != availableHeight) {
+                binding.outputText.maxHeight = availableHeight
+            }
         }
-        if (binding.outputText.maxHeight != availableHeight) {
-            binding.outputText.maxHeight = availableHeight
+    }
+
+    private fun applyBodyScrollMode(scrollable: Boolean, minReadableHeight: Int) {
+        if (bodyScrollableMode == scrollable) {
+            return
         }
+        bodyScrollableMode = scrollable
+        val sectionParams = binding.outputSection.layoutParams as LinearLayout.LayoutParams
+        val cardParams = binding.outputCard.layoutParams as LinearLayout.LayoutParams
+        val textParams = binding.outputText.layoutParams as LinearLayout.LayoutParams
+        if (scrollable) {
+            sectionParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            sectionParams.weight = 0f
+            cardParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            cardParams.weight = 0f
+            textParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            textParams.weight = 0f
+            binding.outputText.minHeight = minReadableHeight
+        } else {
+            sectionParams.height = 0
+            sectionParams.weight = 1f
+            cardParams.height = 0
+            cardParams.weight = 1f
+            textParams.height = 0
+            textParams.weight = 1f
+            binding.bodyScrollView.scrollTo(0, 0)
+        }
+        binding.outputSection.layoutParams = sectionParams
+        binding.outputCard.layoutParams = cardParams
+        binding.outputText.layoutParams = textParams
     }
 
     private fun clearStatus() {
@@ -769,10 +986,28 @@ class MainActivity : AppCompatActivity() {
         }
         view.findViewById<TextView>(R.id.settingsAboutText).text =
             getString(R.string.settings_about, version)
-        view.findViewById<MaterialButton>(R.id.settingsCloseButton).setOnClickListener {
+        val actionsRow = view.findViewById<LinearLayout>(R.id.settingsActionsRow)
+        val closeButton = view.findViewById<MaterialButton>(R.id.settingsCloseButton)
+        val systemButton = view.findViewById<MaterialButton>(R.id.settingsSystemButton)
+        if (layoutAdaptation.stackDialogActions) {
+            actionsRow.orientation = LinearLayout.VERTICAL
+            actionsRow.gravity = Gravity.FILL_HORIZONTAL
+            actionsRow.removeAllViews()
+            actionsRow.addView(systemButton)
+            actionsRow.addView(closeButton)
+            systemButton.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            closeButton.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        }
+        closeButton.setOnClickListener {
             dialog.dismiss()
         }
-        view.findViewById<MaterialButton>(R.id.settingsSystemButton).setOnClickListener {
+        systemButton.setOnClickListener {
             dialog.dismiss()
             openSystemSettings()
         }
