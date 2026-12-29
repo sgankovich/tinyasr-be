@@ -19,6 +19,7 @@
     <color name="header_gradient_start">#FF4E3796</color>
     <color name="header_gradient_end">#FF694EB8</color>
     <color name="header_on_primary">#FFFFFFFF</color>
+    <color name="header_brand_suffix">#FFD8CCFF</color>
     <color name="header_subtitle">#CCFFFFFF</color>
     <color name="header_wave_back">#18FFFFFF</color>
     <color name="header_wave_mid">#24FFFFFF</color>

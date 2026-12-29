@@ -16,16 +16,22 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.Editable
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -35,7 +41,7 @@ import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import by.tinyasr.dictation.databinding.ActivityMainBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
 import java.util.Locale
@@ -98,6 +104,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyHeaderBrand()
 
         selectedLanguage = Language.fromCode(preferences.getString("language", Language.BE.code))
         binding.languageValue.text = getString(selectedLanguage.labelRes)
@@ -139,6 +146,29 @@ class MainActivity : AppCompatActivity() {
         clearStatus()
         updateCounter()
         updateLayoutForState()
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        updateCounter()
+        updateActionButtons()
+        updateLayoutForState()
+    }
+
+    private fun applyHeaderBrand() {
+        val prefix = getString(R.string.app_header_prefix)
+        val suffix = getString(R.string.app_header_suffix)
+        val wordmark = "$prefix$suffix"
+        val styled = SpannableString(wordmark).apply {
+            setSpan(
+                ForegroundColorSpan(ContextCompat.getColor(this@MainActivity, R.color.header_brand_suffix)),
+                prefix.length,
+                wordmark.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        binding.appTitle.text = styled
+        binding.appTitle.contentDescription = wordmark
     }
 
     private fun showLanguageSheet() {
@@ -242,11 +272,13 @@ class MainActivity : AppCompatActivity() {
         dictationJob = lifecycleScope.launch {
             var pcmFile: File? = null
             var failed = false
+            var stage = ErrorStage.PREPARING
             try {
                 setState(UiState.PREPARING)
                 showStatus(getString(R.string.status_preparing))
                 withContext(Dispatchers.IO) { engine.prepareModels() }
 
+                stage = ErrorStage.RECORDING
                 val recordingFile = withContext(Dispatchers.IO) {
                     File.createTempFile("dictation-", ".pcm", cacheDir)
                 }
@@ -263,18 +295,13 @@ class MainActivity : AppCompatActivity() {
                     return@launch
                 }
 
+                stage = ErrorStage.RECOGNIZING
                 recognizePcmFile(language, recordingFile)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 failed = true
-                showStatus(
-                    getString(
-                        R.string.status_error,
-                        error.localizedMessage ?: error.javaClass.simpleName
-                    ),
-                    isError = true
-                )
+                showStatus(getString(ErrorMapper.messageRes(error, stage)), isError = true)
             } finally {
                 runCatching { activeRecorder?.stop() }
                 activeRecorder = null
@@ -295,11 +322,13 @@ class MainActivity : AppCompatActivity() {
         dictationJob = lifecycleScope.launch {
             var pcmFile: File? = null
             var failed = false
+            var stage = ErrorStage.PREPARING
             try {
                 setState(UiState.PREPARING)
                 showStatus(getString(R.string.status_preparing))
                 withContext(Dispatchers.IO) { engine.prepareModels() }
 
+                stage = ErrorStage.DECODING
                 setState(UiState.DECODING)
                 showStatus(getString(R.string.status_decoding))
                 val audioFile = withContext(Dispatchers.IO) {
@@ -314,21 +343,13 @@ class MainActivity : AppCompatActivity() {
                     return@launch
                 }
 
+                stage = ErrorStage.RECOGNIZING
                 recognizePcmFile(language, audioFile)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (unsupported: UnsupportedAudioException) {
-                failed = true
-                showStatus(getString(R.string.status_audio_unsupported), isError = true)
             } catch (error: Exception) {
                 failed = true
-                showStatus(
-                    getString(
-                        R.string.status_error,
-                        error.localizedMessage ?: error.javaClass.simpleName
-                    ),
-                    isError = true
-                )
+                showStatus(getString(ErrorMapper.messageRes(error, stage)), isError = true)
             } finally {
                 pcmFile?.delete()
                 setState(if (failed) UiState.ERROR else UiState.IDLE)
@@ -356,13 +377,7 @@ class MainActivity : AppCompatActivity() {
         try {
             activeRecorder?.stop()
         } catch (error: IllegalStateException) {
-            showStatus(
-                getString(
-                    R.string.status_error,
-                    error.localizedMessage ?: error.javaClass.simpleName
-                ),
-                isError = true
-            )
+            showStatus(getString(ErrorMapper.messageRes(error, ErrorStage.RECORDING)), isError = true)
         }
     }
 
@@ -375,6 +390,8 @@ class MainActivity : AppCompatActivity() {
             newState == UiState.RECOGNIZING
 
         binding.micFab.isEnabled = idle || recording
+        binding.offlinePill.isEnabled = idle
+        binding.offlinePill.alpha = if (idle) 1f else 0.5f
         binding.languageCard.isEnabled = idle
         binding.languageCard.alpha = if (idle) 1f else 0.5f
         binding.audioFileCard.isEnabled = idle
@@ -699,17 +716,68 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent.createChooser(send, getString(R.string.share_title)))
     }
 
+    private fun isIdleForSettings(): Boolean =
+        (state == UiState.IDLE || state == UiState.ERROR) && dictationJob?.isActive != true
+
     private fun showSettings() {
+        if (!isIdleForSettings()) {
+            return
+        }
         val version = runCatching {
             @Suppress("DEPRECATION")
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull() ?: "—"
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_title)
-            .setMessage(getString(R.string.settings_about, version))
-            .setPositiveButton(R.string.settings_open_system) { _, _ -> openSystemSettings() }
-            .setNegativeButton(R.string.settings_close, null)
-            .show()
+        val currentLocale = UiLocale.fromLanguageTags(
+            AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        )
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.settings_sheet, binding.root, false)
+        val container = view.findViewById<LinearLayout>(R.id.uiLanguageContainer)
+        UiLocale.entries.forEach { option ->
+            val item = layoutInflater.inflate(R.layout.item_language_choice, container, false)
+            val checked = option == currentLocale
+            item.findViewById<TextView>(R.id.languageChoiceLabel).text = getString(option.labelRes)
+            item.findViewById<ImageView>(R.id.languageChoiceCheck).visibility =
+                if (checked) View.VISIBLE else View.INVISIBLE
+            ViewCompat.setAccessibilityDelegate(
+                item,
+                object : AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: AccessibilityNodeInfoCompat
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = RadioButton::class.java.name
+                        info.isCheckable = true
+                        info.isChecked = checked
+                    }
+                }
+            )
+            item.setOnClickListener {
+                if (!isIdleForSettings()) {
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                if (option != currentLocale) {
+                    AppCompatDelegate.setApplicationLocales(
+                        LocaleListCompat.forLanguageTags(UiLocale.toLanguageTags(option))
+                    )
+                }
+            }
+            container.addView(item)
+        }
+        view.findViewById<TextView>(R.id.settingsAboutText).text =
+            getString(R.string.settings_about, version)
+        view.findViewById<MaterialButton>(R.id.settingsCloseButton).setOnClickListener {
+            dialog.dismiss()
+        }
+        view.findViewById<MaterialButton>(R.id.settingsSystemButton).setOnClickListener {
+            dialog.dismiss()
+            openSystemSettings()
+        }
+        dialog.setContentView(view)
+        dialog.show()
     }
 
     private fun openSystemSettings() {
