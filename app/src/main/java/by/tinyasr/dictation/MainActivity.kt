@@ -40,10 +40,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
-    private enum class UiState { IDLE, PREPARING, RECORDING, RECOGNIZING }
+    private enum class UiState { IDLE, PREPARING, DECODING, RECORDING, RECOGNIZING }
 
     private lateinit var binding: ActivityMainBinding
     private val engine by lazy { TinyAsrEngine(applicationContext) }
+    private val audioFileProcessor by lazy { AudioFileProcessor(applicationContext) }
     private val preferences by lazy { getSharedPreferences("dictation", Context.MODE_PRIVATE) }
     private val languages = Language.entries.toList()
     private var selectedLanguage = Language.BE
@@ -68,6 +69,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val audioFilePicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && state == UiState.IDLE) {
+            startAudioTranscription(uri)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -88,6 +97,11 @@ class MainActivity : AppCompatActivity() {
                 UiState.IDLE -> requestMicrophone()
                 UiState.RECORDING -> stopRecording()
                 else -> Unit
+            }
+        }
+        binding.audioFileButton.setOnClickListener {
+            if (state == UiState.IDLE && dictationJob?.isActive != true) {
+                audioFilePicker.launch(arrayOf("audio/*"))
             }
         }
         binding.copyButton.setOnClickListener { copyText() }
@@ -208,19 +222,7 @@ class MainActivity : AppCompatActivity() {
                     return@launch
                 }
 
-                setState(UiState.RECOGNIZING)
-                showStatus(getString(R.string.status_recognizing))
-                val text = withContext(Dispatchers.IO) {
-                    engine.transcribe(language, recordingFile)
-                }
-                binding.outputText.setText(text)
-                binding.scrollView.post {
-                    binding.scrollView.smoothScrollTo(0, binding.actionRow.bottom)
-                }
-                showStatus(
-                    getString(if (text.isBlank()) R.string.status_no_speech else R.string.status_ready),
-                    isError = text.isBlank()
-                )
+                recognizePcmFile(language, recordingFile)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -238,6 +240,70 @@ class MainActivity : AppCompatActivity() {
                 setState(UiState.IDLE)
             }
         }
+    }
+
+    private fun startAudioTranscription(uri: Uri) {
+        if (dictationJob?.isActive == true) {
+            return
+        }
+
+        val language = selectedLanguage
+        binding.outputText.text.clear()
+        dictationJob = lifecycleScope.launch {
+            var pcmFile: File? = null
+            try {
+                setState(UiState.PREPARING)
+                showStatus(getString(R.string.status_preparing))
+                withContext(Dispatchers.IO) { engine.prepareModels() }
+
+                setState(UiState.DECODING)
+                showStatus(getString(R.string.status_decoding))
+                val audioFile = withContext(Dispatchers.IO) {
+                    File.createTempFile("audio-", ".pcm", cacheDir)
+                }
+                pcmFile = audioFile
+                val samples = withContext(Dispatchers.IO) {
+                    audioFileProcessor.process(uri, audioFile)
+                }
+                if (samples == 0L) {
+                    showStatus(getString(R.string.status_audio_empty), isError = true)
+                    return@launch
+                }
+
+                recognizePcmFile(language, audioFile)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (unsupported: UnsupportedAudioException) {
+                showStatus(getString(R.string.status_audio_unsupported), isError = true)
+            } catch (error: Exception) {
+                showStatus(
+                    getString(
+                        R.string.status_error,
+                        error.localizedMessage ?: error.javaClass.simpleName
+                    ),
+                    isError = true
+                )
+            } finally {
+                pcmFile?.delete()
+                setState(UiState.IDLE)
+            }
+        }
+    }
+
+    private suspend fun recognizePcmFile(language: Language, pcmFile: File) {
+        setState(UiState.RECOGNIZING)
+        showStatus(getString(R.string.status_recognizing))
+        val text = withContext(Dispatchers.IO) {
+            engine.transcribe(language, pcmFile)
+        }
+        binding.outputText.setText(text)
+        binding.scrollView.post {
+            binding.scrollView.smoothScrollTo(0, binding.actionRow.bottom)
+        }
+        showStatus(
+            getString(if (text.isBlank()) R.string.status_no_speech else R.string.status_ready),
+            isError = text.isBlank()
+        )
     }
 
     private fun stopRecording() {
@@ -260,10 +326,13 @@ class MainActivity : AppCompatActivity() {
         state = newState
         val idle = newState == UiState.IDLE
         val recording = newState == UiState.RECORDING
-        val busy = newState == UiState.PREPARING || newState == UiState.RECOGNIZING
+        val busy = newState == UiState.PREPARING ||
+            newState == UiState.DECODING ||
+            newState == UiState.RECOGNIZING
 
         binding.micFab.isEnabled = idle || recording
         binding.languageSpinner.isEnabled = idle
+        binding.audioFileButton.isEnabled = idle
         when (newState) {
             UiState.IDLE -> {
                 binding.micFab.backgroundTintList =
@@ -284,6 +353,7 @@ class MainActivity : AppCompatActivity() {
                 binding.micLabel.setText(R.string.stop)
             }
             UiState.PREPARING -> showBusyFab(R.string.mic_preparing)
+            UiState.DECODING -> showBusyFab(R.string.mic_decoding)
             UiState.RECOGNIZING -> showBusyFab(R.string.mic_recognizing)
         }
         binding.micProgress.visibility = if (busy) View.VISIBLE else View.GONE

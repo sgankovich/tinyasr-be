@@ -11,6 +11,8 @@
     <string name="stop">Остановить запись</string>
     <string name="mic_preparing">Подготовка…</string>
     <string name="mic_recognizing">Распознавание…</string>
+    <string name="mic_decoding">Обработка аудио…</string>
+    <string name="audio_file_button">Распознать аудиофайл</string>
     <string name="copy">Копировать</string>
     <string name="clear">Очистить</string>
     <string name="share">Поделиться</string>
@@ -29,11 +31,14 @@
         <item quantity="many">%1$d символов</item>
         <item quantity="other">%1$d символа</item>
     </plurals>
-    <string name="status_idle">Выберите язык и нажмите «Начать запись»</string>
+    <string name="status_idle">Выберите язык, нажмите «Начать запись» или выберите аудиофайл</string>
     <string name="status_preparing">Подготовка офлайн-моделей…</string>
     <string name="status_recording">Запись… Говорите сейчас</string>
     <string name="status_stopping">Завершение записи…</string>
     <string name="status_recognizing">Распознавание на устройстве…</string>
+    <string name="status_decoding">Обработка аудиофайла…</string>
+    <string name="status_audio_unsupported">Формат аудиофайла не поддерживается или файл повреждён</string>
+    <string name="status_audio_empty">В аудиофайле не обнаружено звука</string>
     <string name="status_ready">Готово. Распознавание выполнено офлайн</string>
     <string name="status_no_speech">Текст не распознан. Попробуйте ещё раз</string>
     <string name="status_permission_denied">Без разрешения на микрофон запись невозможна</string>

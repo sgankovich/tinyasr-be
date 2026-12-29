@@ -14,6 +14,8 @@
     <string name="stop">Спыніць запіс</string>
     <string name="mic_preparing">Падрыхтоўка…</string>
     <string name="mic_recognizing">Распазнаванне…</string>
+    <string name="mic_decoding">Апрацоўка аўдыя…</string>
+    <string name="audio_file_button">Роспазнаць аўдыяфайл</string>
     <string name="copy">Капіяваць</string>
     <string name="clear">Ачысціць</string>
     <string name="share">Падзяліцца</string>
@@ -33,11 +35,14 @@
         <item quantity="many">%1$d сімвалаў</item>
         <item quantity="other">%1$d сімвала</item>
     </plurals>
-    <string name="status_idle">Аберыце мову і націсніце «Пачаць запіс»</string>
+    <string name="status_idle">Аберыце мову, націсніце «Пачаць запіс» або абярыце аўдыяфайл</string>
     <string name="status_preparing">Падрыхтоўка афлайн-мадэляў…</string>
     <string name="status_recording">Запіс… Гаворыце зараз</string>
     <string name="status_stopping">Завяршэнне запісу…</string>
     <string name="status_recognizing">Роспазнаванне на прыладзе…</string>
+    <string name="status_decoding">Апрацоўка аўдыяфайла…</string>
+    <string name="status_audio_unsupported">Фармат аўдыяфайла не падтрымліваецца або файл пашкоджаны</string>
+    <string name="status_audio_empty">У аўдыяфайле не знойдзена гуку</string>
     <string name="status_ready">Гатова. Распазнаванне выканана афлайн</string>
     <string name="status_no_speech">Тэкст не распазнаны. Паспрабуйце яшчэ раз</string>
     <string name="status_permission_denied">Без дазволу на мікрафон запіс немагчымы</string>
