@@ -3,6 +3,6 @@
     android:shape="oval">
     <solid android:color="@color/mic_halo" />
     <size
-        android:width="120dp"
-        android:height="120dp" />
+        android:width="@dimen/mic_halo_size"
+        android:height="@dimen/mic_halo_size" />
 </shape>

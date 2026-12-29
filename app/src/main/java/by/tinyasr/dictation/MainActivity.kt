@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -58,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     private var activeRecorder: PcmRecorder? = null
     private var recordStartedAt = 0L
     private var pulseAnimators: List<AnimatorSet> = emptyList()
+    private var imeVisible = false
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -95,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         selectedLanguage = Language.fromCode(preferences.getString("language", Language.BE.code))
         binding.languageValue.text = getString(selectedLanguage.labelRes)
         setupOutputText()
+        setupOutputLayout()
         applyWindowInsets()
 
         binding.micFab.setOnClickListener {
@@ -170,21 +173,34 @@ class MainActivity : AppCompatActivity() {
         binding.outputText.setOnFocusChangeListener { _, _ -> updateOutputVisibility() }
     }
 
+    private fun setupOutputLayout() {
+        binding.outputSection.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateOutputTextMaxHeight()
+        }
+        binding.outputActions.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateOutputTextMaxHeight()
+        }
+    }
+
     private fun applyWindowInsets() {
-        val initialScrollTop = binding.scrollView.paddingTop
-        val initialScrollBottom = binding.scrollView.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
+        val initialLeft = binding.mainContent.paddingLeft
+        val initialTop = binding.mainContent.paddingTop
+        val initialRight = binding.mainContent.paddingRight
+        val initialBottom = binding.mainContent.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainContent) { view, windowInsets ->
             val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-            binding.scrollView.setPadding(
-                binding.scrollView.paddingLeft,
-                initialScrollTop + systemBars.top,
-                binding.scrollView.paddingRight,
-                initialScrollBottom + maxOf(systemBars.bottom, ime.bottom)
+            view.setPadding(
+                initialLeft + systemBars.left,
+                initialTop + systemBars.top,
+                initialRight + systemBars.right,
+                initialBottom + maxOf(systemBars.bottom, ime.bottom)
             )
+            imeVisible = ime.bottom > 0
+            updateOutputVisibility()
             windowInsets
         }
-        ViewCompat.requestApplyInsets(binding.root)
+        ViewCompat.requestApplyInsets(binding.mainContent)
     }
 
     private fun requestMicrophone() {
@@ -206,6 +222,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val language = selectedLanguage
+        binding.outputText.clearFocus()
         binding.outputText.text.clear()
         dictationJob = lifecycleScope.launch {
             var pcmFile: File? = null
@@ -258,6 +275,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val language = selectedLanguage
+        binding.outputText.clearFocus()
         binding.outputText.text.clear()
         dictationJob = lifecycleScope.launch {
             var pcmFile: File? = null
@@ -310,11 +328,7 @@ class MainActivity : AppCompatActivity() {
             engine.transcribe(language, pcmFile)
         }
         binding.outputText.setText(text)
-        if (text.isNotBlank()) {
-            binding.scrollView.post {
-                binding.scrollView.smoothScrollTo(0, binding.outputSection.top)
-            }
-        }
+        binding.outputText.scrollTo(0, 0)
         showStatus(
             getString(if (text.isBlank()) R.string.status_no_speech else R.string.status_ready),
             isError = text.isBlank()
@@ -483,8 +497,52 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateOutputVisibility() {
-        val show = binding.outputText.text.isNotBlank() || binding.outputText.hasFocus()
-        binding.outputSection.visibility = if (show) View.VISIBLE else View.GONE
+        val show = binding.outputText.text.isNotBlank() ||
+            binding.outputText.hasFocus() || imeVisible
+        val visibility = if (show) View.VISIBLE else View.GONE
+        val outputChanged = binding.outputSection.visibility != visibility
+        binding.outputSection.visibility = visibility
+        binding.emptySpacer.visibility = if (show) View.GONE else View.VISIBLE
+        val editingChanged = updateEditingMode()
+        if (outputChanged || editingChanged) {
+            binding.outputSection.post { updateOutputTextMaxHeight() }
+        }
+    }
+
+    private fun updateEditingMode(): Boolean {
+        val visibility = if (imeVisible) View.GONE else View.VISIBLE
+        val changed = binding.languageCard.visibility != visibility ||
+            binding.fileCardRow.visibility != visibility ||
+            binding.micSection.visibility != visibility
+        binding.languageCard.visibility = visibility
+        binding.fileCardRow.visibility = visibility
+        binding.micSection.visibility = visibility
+        return changed
+    }
+
+    private fun updateOutputTextMaxHeight() {
+        if (binding.outputSection.visibility != View.VISIBLE) {
+            return
+        }
+        val sectionHeight = binding.outputSection.height
+        val headerHeight = binding.outputHeader.height
+        val actionsHeight = binding.outputActions.height
+        if (sectionHeight <= 0 || headerHeight <= 0 || actionsHeight <= 0) {
+            return
+        }
+        val cardMargins = binding.outputCard.layoutParams as ViewGroup.MarginLayoutParams
+        val availableHeight = (sectionHeight - headerHeight - actionsHeight -
+            cardMargins.topMargin - cardMargins.bottomMargin).coerceAtLeast(0)
+        val minHeight = minOf(
+            resources.getDimensionPixelSize(R.dimen.output_text_min_height),
+            availableHeight
+        )
+        if (binding.outputText.getMinHeight() != minHeight) {
+            binding.outputText.setMinHeight(minHeight)
+        }
+        if (binding.outputText.getMaxHeight() != availableHeight) {
+            binding.outputText.setMaxHeight(availableHeight)
+        }
     }
 
     private fun showStatus(message: String, isError: Boolean = false) {
@@ -521,9 +579,6 @@ class MainActivity : AppCompatActivity() {
         binding.outputText.setSelection(binding.outputText.text.length)
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(binding.outputText, InputMethodManager.SHOW_IMPLICIT)
-        binding.scrollView.post {
-            binding.scrollView.smoothScrollTo(0, binding.outputSection.bottom)
-        }
     }
 
     private fun shareText() {

@@ -5,6 +5,6 @@
         android:width="2dp"
         android:color="@color/md_primary" />
     <size
-        android:width="112dp"
-        android:height="112dp" />
+        android:width="@dimen/mic_button_size"
+        android:height="@dimen/mic_button_size" />
 </shape>
