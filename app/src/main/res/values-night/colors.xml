@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="md_primary">#FFB49AEF</color>
+    <color name="md_on_primary">#FF3A2D6E</color>
+    <color name="md_primary_container">#FF2B2734</color>
+    <color name="md_on_primary_container">#FFF5F2FA</color>
+    <color name="md_background">#FF15131A</color>
+    <color name="md_on_background">#FFF5F2FA</color>
+    <color name="md_surface">#FF211E28</color>
+    <color name="md_on_surface">#FFF5F2FA</color>
+    <color name="md_surface_variant">#FF2B2734</color>
+    <color name="md_on_surface_variant">#FFAAA3B5</color>
+    <color name="md_surface_container">#FF211E28</color>
+    <color name="md_surface_container_high">#FF2B2734</color>
+    <color name="md_outline">#FFAAA3B5</color>
+    <color name="md_error">#FFF2B8B5</color>
+    <color name="md_on_error">#FF5F1418</color>
+    <color name="mic_idle">#FFB49AEF</color>
+    <color name="mic_idle_icon">#FF3A2D6E</color>
+    <color name="mic_recording">#FFE5484D</color>
+    <color name="mic_recording_icon">#FFFFFFFF</color>
+    <color name="mic_processing">#FF2B2734</color>
+    <color name="mic_error">#FFE5484D</color>
+    <color name="mic_error_icon">#FFFFFFFF</color>
+    <color name="mic_halo">#14B49AEF</color>
+    <color name="chip_online">#FF6DD58C</color>
+</resources>

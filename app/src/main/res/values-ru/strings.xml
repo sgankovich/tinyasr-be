@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TinyASR Dictation</string>
-    <string name="app_subtitle">Офлайн-распознавание речи</string>
+    <string name="app_name">Голосовой текст</string>
     <string name="chip_offline">Офлайн</string>
-    <string name="language_prompt">Язык речи</string>
+    <string name="language_prompt">Язык распознавания</string>
     <string name="language_be">Белорусский</string>
     <string name="language_ru">Русский</string>
     <string name="language_en">Английский</string>
     <string name="record">Начать запись</string>
     <string name="stop">Остановить запись</string>
+    <string name="retry">Повторить</string>
+    <string name="mic_error">Ошибка. Нажмите, чтобы повторить</string>
     <string name="mic_preparing">Подготовка…</string>
     <string name="mic_recognizing">Распознавание…</string>
     <string name="mic_decoding">Обработка аудио…</string>
-    <string name="audio_file_button">Распознать аудиофайл</string>
+    <string name="audio_file_title">Аудиофайл</string>
+    <string name="audio_file_subtitle">Распознать файл</string>
+    <string name="clear_title">Новый текст</string>
+    <string name="clear_subtitle">Очистить результат</string>
     <string name="copy">Копировать</string>
-    <string name="clear">Очистить</string>
     <string name="share">Поделиться</string>
+    <string name="delete">Удалить</string>
     <string name="edit_text">Редактировать текст</string>
     <string name="output_label">Распознанный текст</string>
     <string name="output_hint">Здесь появится распознанный текст</string>
+    <string name="local_caption">Локальное распознавание · Без интернета</string>
     <plurals name="word_count">
         <item quantity="one">%1$d слово</item>
         <item quantity="few">%1$d слова</item>

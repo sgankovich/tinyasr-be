@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="md_primary">#FFD0BCFF</color>
-    <color name="md_on_primary">#FF381E72</color>
-    <color name="md_primary_container">#FF4F378B</color>
-    <color name="md_on_primary_container">#FFEADDFF</color>
-    <color name="md_background">#FF141218</color>
-    <color name="md_on_background">#FFE6E0E9</color>
-    <color name="md_surface">#FF141218</color>
-    <color name="md_on_surface">#FFE6E0E9</color>
-    <color name="md_surface_variant">#FF49454F</color>
-    <color name="md_on_surface_variant">#FFCAC4D0</color>
-    <color name="md_surface_container">#FF211D26</color>
-    <color name="md_surface_container_high">#FF2B2930</color>
-    <color name="md_outline">#FF938F99</color>
-    <color name="md_error">#FFF2B8B5</color>
-    <color name="mic_idle">#FFD0BCFF</color>
-    <color name="mic_idle_icon">#FF381E72</color>
-    <color name="mic_recording">#FFE5484D</color>
+    <color name="md_primary">#FF7052C7</color>
+    <color name="md_on_primary">#FFFFFFFF</color>
+    <color name="md_primary_container">#FFEFEBF8</color>
+    <color name="md_on_primary_container">#FF25212C</color>
+    <color name="md_background">#FFF7F6FA</color>
+    <color name="md_on_background">#FF25212C</color>
+    <color name="md_surface">#FFFFFFFF</color>
+    <color name="md_on_surface">#FF25212C</color>
+    <color name="md_surface_variant">#FFEFEBF8</color>
+    <color name="md_on_surface_variant">#FF898390</color>
+    <color name="md_surface_container">#FFFFFFFF</color>
+    <color name="md_surface_container_high">#FFEFEBF8</color>
+    <color name="md_outline">#FF898390</color>
+    <color name="md_error">#FFD94A5A</color>
+    <color name="md_on_error">#FFFFFFFF</color>
+    <color name="mic_idle">#FF7052C7</color>
+    <color name="mic_idle_icon">#FFFFFFFF</color>
+    <color name="mic_recording">#FFD94A5A</color>
     <color name="mic_recording_icon">#FFFFFFFF</color>
-    <color name="mic_processing">#FF2B2930</color>
-    <color name="chip_online">#FF6DD58C</color>
+    <color name="mic_processing">#FFEFEBF8</color>
+    <color name="mic_error">#FFD94A5A</color>
+    <color name="mic_error_icon">#FFFFFFFF</color>
+    <color name="mic_halo">#147052C7</color>
+    <color name="chip_online">#FF279B59</color>
 </resources>
