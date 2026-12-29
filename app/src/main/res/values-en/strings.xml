@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Voice Text</string>
+    <string name="app_name">Huk.ai</string>
+    <string name="app_header_prefix">Huk</string>
+    <string name="app_subtitle">Speech to text</string>
     <string name="chip_offline">Offline</string>
     <string name="offline_pill_content_description">Offline · Settings</string>
     <string name="language_prompt">Recognition language</string>
@@ -42,11 +44,18 @@
     <string name="status_ready">Done. Recognition completed offline</string>
     <string name="status_no_speech">No text recognized. Please try again</string>
     <string name="status_permission_denied">Microphone permission is required to record</string>
-    <string name="status_error">Error: %1$s</string>
+    <string name="status_error_models">Could not prepare offline models</string>
+    <string name="status_error_recording">Could not record from the microphone</string>
+    <string name="status_error_audio_decode">Could not process the audio file</string>
+    <string name="status_error_recognition">Could not recognize speech</string>
+    <string name="status_error_generic">Something went wrong. Please try again</string>
     <string name="status_copied">Text copied</string>
     <string name="share_title">Share text</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_about">Version %1$s\nThe TinyASR engine works fully offline: audio and text never leave the device.</string>
+    <string name="settings_ui_language">Interface language</string>
+    <string name="settings_ui_language_system">System</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about">Version %1$s · TinyASR · ARM64\nThe TinyASR engine works fully offline: audio and text never leave the device.</string>
     <string name="settings_open_system">App settings</string>
     <string name="settings_close">Close</string>
 </resources>

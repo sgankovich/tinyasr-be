@@ -17,6 +17,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        resourceConfigurations += listOf("be", "en")
+
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -79,6 +81,19 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+val generatedBeStringsDir = layout.buildDirectory.dir("generated/res/beStrings")
+
+val syncBelarusianStrings by tasks.registering(Sync::class) {
+    group = "build"
+    description = "Generates explicit values-be/strings.xml from canonical values/strings.xml."
+    from(layout.projectDirectory.file("src/main/res/values/strings.xml"))
+    into(generatedBeStringsDir.map { it.dir("values-be") })
+}
+
+android.sourceSets.named("main") {
+    res.srcDir(generatedBeStringsDir)
+}
+
 val checkTinyAsrModels by tasks.registering {
     group = "build"
     description = "Checks that the offline TinyASR models are downloaded."
@@ -106,5 +121,5 @@ val buildTinyAsrAndroid by tasks.registering(Exec::class) {
 }
 
 tasks.named("preBuild") {
-    dependsOn(buildTinyAsrAndroid)
+    dependsOn(buildTinyAsrAndroid, syncBelarusianStrings)
 }

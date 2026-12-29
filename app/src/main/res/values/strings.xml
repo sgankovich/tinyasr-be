@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:locale="be">
-    <string name="app_name">Галасавы тэкст</string>
-    <string name="app_subtitle" translatable="false">TinyASR · ARM64</string>
+    <string name="app_name">Гукай</string>
+    <string name="app_header_prefix">Гук</string>
+    <string name="app_subtitle">Голас у тэкст</string>
     <string name="chip_offline">Афлайн</string>
     <string name="offline_pill_content_description">Афлайн · Налады</string>
     <string name="language_prompt">Мова распазнавання</string>
@@ -26,7 +27,6 @@
     <string name="edit_text">Рэдагаваць тэкст</string>
     <string name="output_label">Распазнаны тэкст</string>
     <string name="output_hint">Тут з’явіцца распазнаны тэкст</string>
-    <string name="counter_format" translatable="false">%1$s · %2$s</string>
     <plurals name="word_count">
         <item quantity="one">%1$d слова</item>
         <item quantity="few">%1$d словы</item>
@@ -42,18 +42,25 @@
     <string name="status_preparing">Падрыхтоўка афлайн-мадэляў…</string>
     <string name="status_recording">Запіс… Гаворыце зараз</string>
     <string name="status_stopping">Завяршэнне запісу…</string>
-    <string name="status_recognizing">Роспазнаванне на прыладзе…</string>
+    <string name="status_recognizing">Распазнаванне на прыладзе…</string>
     <string name="status_decoding">Апрацоўка аўдыяфайла…</string>
     <string name="status_audio_unsupported">Фармат аўдыяфайла не падтрымліваецца або файл пашкоджаны</string>
     <string name="status_audio_empty">У аўдыяфайле не знойдзена гуку</string>
     <string name="status_ready">Гатова. Распазнаванне выканана афлайн</string>
     <string name="status_no_speech">Тэкст не распазнаны. Паспрабуйце яшчэ раз</string>
     <string name="status_permission_denied">Без дазволу на мікрафон запіс немагчымы</string>
-    <string name="status_error">Памылка: %1$s</string>
+    <string name="status_error_models">Не ўдалося падрыхтаваць афлайн-мадэлі</string>
+    <string name="status_error_recording">Не ўдалося выканаць запіс з мікрафона</string>
+    <string name="status_error_audio_decode">Не ўдалося апрацаваць аўдыяфайл</string>
+    <string name="status_error_recognition">Не ўдалося распазнаць маўленне</string>
+    <string name="status_error_generic">Адбылася памылка. Паспрабуйце яшчэ раз</string>
     <string name="status_copied">Тэкст скапіяваны</string>
     <string name="share_title">Падзяліцца тэкстам</string>
     <string name="settings_title">Налады</string>
-    <string name="settings_about">Версія %1$s\nРухавік TinyASR працуе цалкам афлайн: аўдыё і тэкст не пакідаюць прыладу.</string>
+    <string name="settings_ui_language">Мова інтэрфейсу</string>
+    <string name="settings_ui_language_system">Сістэмная</string>
+    <string name="settings_about_title">Пра праграму</string>
+    <string name="settings_about">Версія %1$s · TinyASR · ARM64\nРухавік TinyASR працуе цалкам афлайн: аўдыя і тэкст не пакідаюць прыладу.</string>
     <string name="settings_open_system">Налады праграмы</string>
     <string name="settings_close">Закрыць</string>
 </resources>
