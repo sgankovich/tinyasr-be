@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TinyASR Dictation</string>
-    <string name="app_subtitle">Offline speech recognition</string>
+    <string name="app_name">Voice Text</string>
     <string name="chip_offline">Offline</string>
-    <string name="language_prompt">Speech language</string>
+    <string name="language_prompt">Recognition language</string>
     <string name="language_be">Belarusian</string>
     <string name="language_ru">Russian</string>
     <string name="language_en">English</string>
     <string name="record">Start recording</string>
     <string name="stop">Stop recording</string>
+    <string name="retry">Retry</string>
+    <string name="mic_error">Error. Tap to retry</string>
     <string name="mic_preparing">Preparing…</string>
     <string name="mic_recognizing">Recognizing…</string>
     <string name="mic_decoding">Processing audio…</string>
-    <string name="audio_file_button">Recognize audio file</string>
+    <string name="audio_file_title">Audio file</string>
+    <string name="audio_file_subtitle">Recognize file</string>
+    <string name="clear_title">New text</string>
+    <string name="clear_subtitle">Clear result</string>
     <string name="copy">Copy</string>
-    <string name="clear">Clear</string>
     <string name="share">Share</string>
+    <string name="delete">Delete</string>
     <string name="edit_text">Edit text</string>
     <string name="output_label">Recognized text</string>
     <string name="output_hint">Recognized text will appear here</string>
+    <string name="local_caption">On-device recognition · No internet</string>
     <plurals name="word_count">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>

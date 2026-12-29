@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -18,8 +19,10 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.InputMethodManager
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupMenu
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -28,6 +31,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import by.tinyasr.dictation.databinding.ActivityMainBinding
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
@@ -40,7 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
-    private enum class UiState { IDLE, PREPARING, DECODING, RECORDING, RECOGNIZING }
+    private enum class UiState { IDLE, PREPARING, DECODING, RECORDING, RECOGNIZING, ERROR }
 
     private lateinit var binding: ActivityMainBinding
     private val engine by lazy { TinyAsrEngine(applicationContext) }
@@ -63,7 +67,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             showStatus(getString(R.string.status_permission_denied), isError = true)
             Snackbar.make(binding.root, R.string.status_permission_denied, Snackbar.LENGTH_LONG)
-                .setAnchorView(binding.bottomBar)
                 .setAction(R.string.settings_title) { openSystemSettings() }
                 .show()
         }
@@ -72,7 +75,7 @@ class MainActivity : AppCompatActivity() {
     private val audioFilePicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null && state == UiState.IDLE) {
+        if (uri != null && (state == UiState.IDLE || state == UiState.ERROR)) {
             startAudioTranscription(uri)
         }
     }
@@ -80,68 +83,78 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        val isDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
         }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         selectedLanguage = Language.fromCode(preferences.getString("language", Language.BE.code))
-        setupLanguageSpinner()
+        binding.languageValue.text = getString(selectedLanguage.labelRes)
         setupOutputText()
         applyWindowInsets()
 
         binding.micFab.setOnClickListener {
             when (state) {
-                UiState.IDLE -> requestMicrophone()
+                UiState.IDLE, UiState.ERROR -> requestMicrophone()
                 UiState.RECORDING -> stopRecording()
                 else -> Unit
             }
         }
-        binding.audioFileButton.setOnClickListener {
-            if (state == UiState.IDLE && dictationJob?.isActive != true) {
+        binding.audioFileCard.setOnClickListener {
+            if ((state == UiState.IDLE || state == UiState.ERROR) && dictationJob?.isActive != true) {
                 audioFilePicker.launch(arrayOf("audio/*"))
             }
         }
-        binding.copyButton.setOnClickListener { copyText() }
+        binding.clearCard.setOnClickListener { clearText() }
         binding.copyIconButton.setOnClickListener { copyText() }
-        binding.clearButton.setOnClickListener { clearText() }
-        binding.shareButton.setOnClickListener { shareText() }
+        binding.shareIconButton.setOnClickListener { shareText() }
         binding.editButton.setOnClickListener { editText() }
+        binding.moreButton.setOnClickListener { showOverflowMenu() }
         binding.settingsButton.setOnClickListener { showSettings() }
-        binding.languageCard.setOnClickListener {
-            if (binding.languageSpinner.isEnabled) {
-                binding.languageSpinner.performClick()
-            }
-        }
+        binding.languageCard.setOnClickListener { showLanguageSheet() }
         setState(UiState.IDLE)
         showStatus(getString(R.string.status_idle))
         updateCounter()
+        updateOutputVisibility()
     }
 
-    private fun setupLanguageSpinner() {
-        val adapter = ArrayAdapter(
-            this,
-            R.layout.item_language,
-            languages.map { getString(it.labelRes) }
-        )
-        adapter.setDropDownViewResource(R.layout.item_language_dropdown)
-        binding.languageSpinner.adapter = adapter
-        binding.languageSpinner.setSelection(languages.indexOf(selectedLanguage))
-        binding.languageSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(
-                parent: AdapterView<*>?,
-                view: View?,
-                position: Int,
-                id: Long
-            ) {
-                selectedLanguage = languages[position]
-                preferences.edit().putString("language", selectedLanguage.code).apply()
+    private fun showLanguageSheet() {
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.language_sheet, binding.root, false)
+        val container = view.findViewById<LinearLayout>(R.id.languageSheetContainer)
+        languages.forEach { language ->
+            val item = layoutInflater.inflate(R.layout.item_language_choice, container, false)
+            item.findViewById<TextView>(R.id.languageChoiceLabel).text = getString(language.labelRes)
+            item.findViewById<ImageView>(R.id.languageChoiceCheck).visibility =
+                if (language == selectedLanguage) View.VISIBLE else View.INVISIBLE
+            item.setOnClickListener {
+                selectedLanguage = language
+                preferences.edit().putString("language", language.code).apply()
+                binding.languageValue.text = getString(language.labelRes)
+                dialog.dismiss()
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            container.addView(item)
         }
+        dialog.setContentView(view)
+        dialog.show()
+    }
+
+    private fun showOverflowMenu() {
+        val popup = PopupMenu(this, binding.moreButton)
+        popup.menu.add(0, MENU_DELETE, 0, R.string.delete)
+        popup.setOnMenuItemClickListener { item ->
+            if (item.itemId == MENU_DELETE) {
+                clearText()
+                true
+            } else {
+                false
+            }
+        }
+        popup.show()
     }
 
     private fun setupOutputText() {
@@ -151,14 +164,15 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 updateCounter()
                 updateActionButtons()
+                updateOutputVisibility()
             }
         })
+        binding.outputText.setOnFocusChangeListener { _, _ -> updateOutputVisibility() }
     }
 
     private fun applyWindowInsets() {
         val initialScrollTop = binding.scrollView.paddingTop
         val initialScrollBottom = binding.scrollView.paddingBottom
-        val initialBarBottom = binding.bottomBar.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
             val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
@@ -166,13 +180,7 @@ class MainActivity : AppCompatActivity() {
                 binding.scrollView.paddingLeft,
                 initialScrollTop + systemBars.top,
                 binding.scrollView.paddingRight,
-                initialScrollBottom
-            )
-            binding.bottomBar.setPadding(
-                binding.bottomBar.paddingLeft,
-                binding.bottomBar.paddingTop,
-                binding.bottomBar.paddingRight,
-                initialBarBottom + maxOf(systemBars.bottom, ime.bottom)
+                initialScrollBottom + maxOf(systemBars.bottom, ime.bottom)
             )
             windowInsets
         }
@@ -201,6 +209,7 @@ class MainActivity : AppCompatActivity() {
         binding.outputText.text.clear()
         dictationJob = lifecycleScope.launch {
             var pcmFile: File? = null
+            var failed = false
             try {
                 setState(UiState.PREPARING)
                 showStatus(getString(R.string.status_preparing))
@@ -226,6 +235,7 @@ class MainActivity : AppCompatActivity() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                failed = true
                 showStatus(
                     getString(
                         R.string.status_error,
@@ -237,7 +247,7 @@ class MainActivity : AppCompatActivity() {
                 runCatching { activeRecorder?.stop() }
                 activeRecorder = null
                 pcmFile?.delete()
-                setState(UiState.IDLE)
+                setState(if (failed) UiState.ERROR else UiState.IDLE)
             }
         }
     }
@@ -251,6 +261,7 @@ class MainActivity : AppCompatActivity() {
         binding.outputText.text.clear()
         dictationJob = lifecycleScope.launch {
             var pcmFile: File? = null
+            var failed = false
             try {
                 setState(UiState.PREPARING)
                 showStatus(getString(R.string.status_preparing))
@@ -274,8 +285,10 @@ class MainActivity : AppCompatActivity() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (unsupported: UnsupportedAudioException) {
+                failed = true
                 showStatus(getString(R.string.status_audio_unsupported), isError = true)
             } catch (error: Exception) {
+                failed = true
                 showStatus(
                     getString(
                         R.string.status_error,
@@ -285,7 +298,7 @@ class MainActivity : AppCompatActivity() {
                 )
             } finally {
                 pcmFile?.delete()
-                setState(UiState.IDLE)
+                setState(if (failed) UiState.ERROR else UiState.IDLE)
             }
         }
     }
@@ -297,8 +310,10 @@ class MainActivity : AppCompatActivity() {
             engine.transcribe(language, pcmFile)
         }
         binding.outputText.setText(text)
-        binding.scrollView.post {
-            binding.scrollView.smoothScrollTo(0, binding.actionRow.bottom)
+        if (text.isNotBlank()) {
+            binding.scrollView.post {
+                binding.scrollView.smoothScrollTo(0, binding.outputSection.top)
+            }
         }
         showStatus(
             getString(if (text.isBlank()) R.string.status_no_speech else R.string.status_ready),
@@ -324,15 +339,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun setState(newState: UiState) {
         state = newState
-        val idle = newState == UiState.IDLE
+        val idle = newState == UiState.IDLE || newState == UiState.ERROR
         val recording = newState == UiState.RECORDING
         val busy = newState == UiState.PREPARING ||
             newState == UiState.DECODING ||
             newState == UiState.RECOGNIZING
 
         binding.micFab.isEnabled = idle || recording
-        binding.languageSpinner.isEnabled = idle
-        binding.audioFileButton.isEnabled = idle
+        binding.languageCard.isEnabled = idle
+        binding.languageCard.alpha = if (idle) 1f else 0.5f
+        binding.audioFileCard.isEnabled = idle
+        binding.audioFileCard.alpha = if (idle) 1f else 0.5f
         when (newState) {
             UiState.IDLE -> {
                 binding.micFab.backgroundTintList =
@@ -351,6 +368,15 @@ class MainActivity : AppCompatActivity() {
                 binding.micFab.setImageResource(R.drawable.ic_stop)
                 binding.micFab.contentDescription = getString(R.string.stop)
                 binding.micLabel.setText(R.string.stop)
+            }
+            UiState.ERROR -> {
+                binding.micFab.backgroundTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_error))
+                binding.micFab.imageTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.mic_error_icon))
+                binding.micFab.setImageResource(R.drawable.ic_warning)
+                binding.micFab.contentDescription = getString(R.string.mic_error)
+                binding.micLabel.setText(R.string.retry)
             }
             UiState.PREPARING -> showBusyFab(R.string.mic_preparing)
             UiState.DECODING -> showBusyFab(R.string.mic_decoding)
@@ -442,12 +468,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateActionButtons() {
-        val enabled = state == UiState.IDLE && binding.outputText.text.isNotBlank()
-        binding.copyButton.isEnabled = enabled
-        binding.clearButton.isEnabled = enabled
-        binding.shareButton.isEnabled = enabled
+        val idle = state == UiState.IDLE || state == UiState.ERROR
+        val enabled = idle && binding.outputText.text.isNotBlank()
         binding.copyIconButton.isEnabled = enabled
+        binding.copyIconButton.alpha = if (enabled) 1f else 0.4f
+        binding.shareIconButton.isEnabled = enabled
+        binding.shareIconButton.alpha = if (enabled) 1f else 0.4f
         binding.editButton.isEnabled = enabled
+        binding.editButton.alpha = if (enabled) 1f else 0.4f
+        binding.moreButton.isEnabled = enabled
+        binding.moreButton.alpha = if (enabled) 1f else 0.4f
+        binding.clearCard.isEnabled = enabled
+        binding.clearCard.alpha = if (enabled) 1f else 0.5f
+    }
+
+    private fun updateOutputVisibility() {
+        val show = binding.outputText.text.isNotBlank() || binding.outputText.hasFocus()
+        binding.outputSection.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun showStatus(message: String, isError: Boolean = false) {
@@ -466,14 +503,17 @@ class MainActivity : AppCompatActivity() {
             ClipData.newPlainText(getString(R.string.app_name), binding.outputText.text)
         )
         Snackbar.make(binding.root, R.string.status_copied, Snackbar.LENGTH_SHORT)
-            .setAnchorView(binding.bottomBar)
             .show()
     }
 
     private fun clearText() {
         binding.outputText.text.clear()
+        binding.outputText.clearFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(binding.outputText.windowToken, 0)
         showStatus(getString(R.string.status_idle))
         updateActionButtons()
+        updateOutputVisibility()
     }
 
     private fun editText() {
@@ -482,7 +522,7 @@ class MainActivity : AppCompatActivity() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.showSoftInput(binding.outputText, InputMethodManager.SHOW_IMPLICIT)
         binding.scrollView.post {
-            binding.scrollView.smoothScrollTo(0, binding.outputCard.bottom)
+            binding.scrollView.smoothScrollTo(0, binding.outputSection.bottom)
         }
     }
 
@@ -526,7 +566,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val TIMER_STEP_MS = 250L
         private const val PULSE_DURATION_MS = 1400L
-        private const val PULSE_SCALE = 1.35f
+        private const val PULSE_SCALE = 1.25f
         private const val PULSE_ALPHA = 0.7f
+        private const val MENU_DELETE = 1
     }
 }
