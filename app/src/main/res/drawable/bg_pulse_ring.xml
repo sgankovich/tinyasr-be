@@ -3,7 +3,7 @@
     android:shape="oval">
     <stroke
         android:width="2dp"
-        android:color="@color/md_primary" />
+        android:color="@color/mic_recording" />
     <size
         android:width="@dimen/mic_button_size"
         android:height="@dimen/mic_button_size" />

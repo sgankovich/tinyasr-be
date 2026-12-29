@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="315"
+                android:startColor="@color/mic_idle_start"
+                android:endColor="@color/mic_idle_end"
+                android:type="linear" />
+            <size
+                android:width="@dimen/mic_button_size"
+                android:height="@dimen/mic_button_size" />
+        </shape>
+    </item>
+</ripple>
