@@ -26,6 +26,8 @@
     <color name="offline_pill_bg">#E6211E28</color>
     <color name="offline_pill_text">#FFF5F2FA</color>
     <color name="card_divider">#FF332E3E</color>
+    <color name="tile_stroke">#FF3D364B</color>
+    <color name="card_stroke">#FF322C40</color>
     <color name="mic_idle">#FF8C72DB</color>
     <color name="mic_idle_start">#FFB49AEF</color>
     <color name="mic_idle_end">#FF7052C7</color>

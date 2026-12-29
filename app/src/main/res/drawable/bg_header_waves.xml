@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="360dp"
-    android:height="84dp"
+    android:height="120dp"
     android:viewportWidth="360"
-    android:viewportHeight="84">
+    android:viewportHeight="120">
     <path
         android:fillColor="@color/header_wave_back"
-        android:pathData="M0,36 C72,10 144,58 228,28 C282,10 326,18 360,30 L360,84 L0,84 Z" />
+        android:pathData="M0,48 C58,12 130,6 198,38 C258,66 312,48 360,24 L360,120 L0,120 Z" />
     <path
         android:fillColor="@color/header_wave_mid"
-        android:pathData="M0,48 C68,24 152,66 244,38 C294,22 332,32 360,44 L360,84 L0,84 Z" />
+        android:pathData="M0,66 C76,30 156,82 246,48 C296,30 332,36 360,50 L360,120 L0,120 Z" />
     <path
         android:fillColor="@color/header_wave_front"
-        android:pathData="M0,62 C88,38 176,74 268,52 C310,42 338,48 360,56 L360,84 L0,84 Z" />
+        android:pathData="M0,84 C84,56 172,96 266,68 C308,56 338,60 360,72 L360,120 L0,120 Z" />
 </vector>

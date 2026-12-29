@@ -24,7 +24,6 @@
     <string name="edit_text">Edit text</string>
     <string name="output_label">Recognized text</string>
     <string name="output_hint">Recognized text will appear here</string>
-    <string name="local_caption">Local recognition · No internet</string>
     <plurals name="word_count">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
@@ -33,7 +32,6 @@
         <item quantity="one">%1$d character</item>
         <item quantity="other">%1$d characters</item>
     </plurals>
-    <string name="status_idle">Tap the microphone or choose a file</string>
     <string name="status_preparing">Preparing offline models…</string>
     <string name="status_recording">Recording… Speak now</string>
     <string name="status_stopping">Finishing recording…</string>
