@@ -2,27 +2,50 @@
 <resources xmlns:tools="http://schemas.android.com/tools"
     tools:locale="be">
     <string name="app_name">TinyASR Dictation</string>
-    <string name="offline_notice">Офлайн • TinyASR • ARM64</string>
+    <string name="app_subtitle">Афлайн-распазнаванне маўлення</string>
+    <string name="chip_offline">Афлайн</string>
+    <string name="chip_tinyasr" translatable="false">TinyASR</string>
+    <string name="chip_arm64" translatable="false">ARM64</string>
     <string name="language_prompt">Мова маўлення</string>
     <string name="language_be">Беларуская</string>
     <string name="language_ru">Руская</string>
     <string name="language_en">Англійская</string>
     <string name="record">Пачаць запіс</string>
-    <string name="stop">Спыніць</string>
+    <string name="stop">Спыніць запіс</string>
+    <string name="mic_preparing">Падрыхтоўка…</string>
+    <string name="mic_recognizing">Распазнаванне…</string>
     <string name="copy">Капіяваць</string>
     <string name="clear">Ачысціць</string>
     <string name="share">Падзяліцца</string>
+    <string name="edit_text">Рэдагаваць тэкст</string>
     <string name="output_label">Распазнаны тэкст</string>
     <string name="output_hint">Тут з’явіцца распазнаны тэкст</string>
+    <string name="counter_format" translatable="false">%1$s · %2$s</string>
+    <plurals name="word_count">
+        <item quantity="one">%1$d слова</item>
+        <item quantity="few">%1$d словы</item>
+        <item quantity="many">%1$d слоў</item>
+        <item quantity="other">%1$d слова</item>
+    </plurals>
+    <plurals name="char_count">
+        <item quantity="one">%1$d сімвал</item>
+        <item quantity="few">%1$d сімвалы</item>
+        <item quantity="many">%1$d сімвалаў</item>
+        <item quantity="other">%1$d сімвала</item>
+    </plurals>
     <string name="status_idle">Аберыце мову і націсніце «Пачаць запіс»</string>
     <string name="status_preparing">Падрыхтоўка афлайн-мадэляў…</string>
     <string name="status_recording">Запіс… Гаворыце зараз</string>
     <string name="status_stopping">Завяршэнне запісу…</string>
-    <string name="status_recognizing">Распазнаванне на прыладзе…</string>
-    <string name="status_ready">Гатова. Распазнаванне выканана офлайн</string>
+    <string name="status_recognizing">Роспазнаванне на прыладзе…</string>
+    <string name="status_ready">Гатова. Распазнаванне выканана афлайн</string>
     <string name="status_no_speech">Тэкст не распазнаны. Паспрабуйце яшчэ раз</string>
     <string name="status_permission_denied">Без дазволу на мікрафон запіс немагчымы</string>
     <string name="status_error">Памылка: %1$s</string>
     <string name="status_copied">Тэкст скапіяваны</string>
     <string name="share_title">Падзяліцца тэкстам</string>
+    <string name="settings_title">Налады</string>
+    <string name="settings_about">Версія %1$s\nРухавік TinyASR працуе цалкам афлайн: аўдыё і тэкст не пакідаюць прыладу.</string>
+    <string name="settings_open_system">Налады праграмы</string>
+    <string name="settings_close">Закрыць</string>
 </resources>
