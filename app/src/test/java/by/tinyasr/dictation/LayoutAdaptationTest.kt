@@ -230,4 +230,120 @@ class LayoutAdaptationTest {
             )
         )
     }
+
+    @Test
+    fun disallowsParentInterceptOnlyInDirectionsTranscriptCanActuallyScroll() {
+        // Not in body scrollable mode: never disallow parent
+        assertFalse(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = false,
+                canScrollUp = true,
+                canScrollDown = true,
+                deltaY = -20f
+            )
+        )
+        // Non-scrollable short transcript: never disallow parent
+        assertFalse(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = true,
+                canScrollUp = false,
+                canScrollDown = false,
+                deltaY = 0f
+            )
+        )
+        // At top of long transcript: drag up (deltaY < 0, scroll down) stays in transcript;
+        // drag down (deltaY > 0, scroll up) hands off to parent scroll view.
+        assertTrue(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = true,
+                canScrollUp = false,
+                canScrollDown = true,
+                deltaY = -12f
+            )
+        )
+        assertFalse(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = true,
+                canScrollUp = false,
+                canScrollDown = true,
+                deltaY = 12f
+            )
+        )
+        // At bottom of long transcript: drag up (deltaY < 0, scroll down) hands off to parent;
+        // drag down (deltaY > 0, scroll up) stays in transcript.
+        assertFalse(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = true,
+                canScrollUp = true,
+                canScrollDown = false,
+                deltaY = -12f
+            )
+        )
+        assertTrue(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = true,
+                canScrollUp = true,
+                canScrollDown = false,
+                deltaY = 12f
+            )
+        )
+        // ACTION_DOWN (deltaY == 0) holds parent only when at least one direction can scroll
+        assertTrue(
+            LayoutAdaptation.shouldDisallowParentIntercept(
+                bodyScrollableMode = true,
+                canScrollUp = true,
+                canScrollDown = false,
+                deltaY = 0f
+            )
+        )
+    }
+
+    @Test
+    fun distinguishesVerticalDragFromTapAndHorizontalDrag() {
+        val slop = 24
+        // Tap with small finger jitter
+        assertFalse(LayoutAdaptation.isVerticalDrag(totalDeltaX = 4f, totalDeltaY = 10f, touchSlopPx = slop))
+        // Exactly at slop boundary is still not a drag
+        assertFalse(LayoutAdaptation.isVerticalDrag(totalDeltaX = 0f, totalDeltaY = 24f, touchSlopPx = slop))
+        // Horizontal drag (e.g. text selection)
+        assertFalse(LayoutAdaptation.isVerticalDrag(totalDeltaX = 60f, totalDeltaY = 30f, touchSlopPx = slop))
+        // Vertical drag up or down
+        assertTrue(LayoutAdaptation.isVerticalDrag(totalDeltaX = 6f, totalDeltaY = -30f, touchSlopPx = slop))
+        assertTrue(LayoutAdaptation.isVerticalDrag(totalDeltaX = 12f, totalDeltaY = 40f, touchSlopPx = slop))
+    }
+
+    @Test
+    fun resolvesOutputTextBoundsFromFixedAvailabilityWithoutStaleSectionHeight() {
+        val scrollable = LayoutAdaptation.resolveOutputTextBounds(
+            scrollable = true,
+            viewportHeightPx = 1000,
+            baseMinHeightPx = 192,
+            minReadableHeightPx = 420,
+            availableFixedTextHeightPx = 80
+        )
+        assertEquals(420, scrollable.minHeightPx)
+        assertEquals(550, scrollable.maxHeightPx)
+
+        // Switching back to fixed mode (e.g. IME visible) uses availableFixedTextHeightPx directly
+        val fixed = LayoutAdaptation.resolveOutputTextBounds(
+            scrollable = false,
+            viewportHeightPx = 1000,
+            baseMinHeightPx = 192,
+            minReadableHeightPx = 420,
+            availableFixedTextHeightPx = 310
+        )
+        assertEquals(192, fixed.minHeightPx)
+        assertEquals(310, fixed.maxHeightPx)
+
+        // Tight fixed mode clamps minHeight to availableFixedTextHeightPx
+        val tightFixed = LayoutAdaptation.resolveOutputTextBounds(
+            scrollable = false,
+            viewportHeightPx = 1000,
+            baseMinHeightPx = 192,
+            minReadableHeightPx = 420,
+            availableFixedTextHeightPx = 120
+        )
+        assertEquals(120, tightFixed.minHeightPx)
+        assertEquals(120, tightFixed.maxHeightPx)
+    }
 }

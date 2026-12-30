@@ -24,6 +24,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
@@ -85,7 +86,12 @@ class MainActivity : AppCompatActivity() {
         stackDialogActions = false
     )
     private var bodyScrollableMode = false
+    private var outputLayoutUpdatePending = false
     private var lastCounterSummary = ""
+    private val updateOutputLayoutRunnable = Runnable {
+        outputLayoutUpdatePending = false
+        updateOutputTextMaxHeight()
+    }
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -222,41 +228,102 @@ class MainActivity : AppCompatActivity() {
                 updateActionButtons()
             }
         })
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var lastY = 0f
+        var verticalDragActive = false
         binding.outputText.setOnTouchListener { view, event ->
-            if (bodyScrollableMode && (view.canScrollVertically(-1) || view.canScrollVertically(1))) {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
-                        view.parent?.requestDisallowInterceptTouchEvent(true)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                        view.parent?.requestDisallowInterceptTouchEvent(false)
+            val canScrollUp = view.canScrollVertically(-1)
+            val canScrollDown = view.canScrollVertically(1)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    lastY = event.y
+                    verticalDragActive = false
+                    val disallow = LayoutAdaptation.shouldDisallowParentIntercept(
+                        bodyScrollableMode = bodyScrollableMode,
+                        canScrollUp = canScrollUp,
+                        canScrollDown = canScrollDown,
+                        deltaY = 0f
+                    )
+                    view.parent?.requestDisallowInterceptTouchEvent(disallow)
+                    false
                 }
+                MotionEvent.ACTION_MOVE -> {
+                    val stepDeltaY = event.y - lastY
+                    lastY = event.y
+                    if (!verticalDragActive && LayoutAdaptation.isVerticalDrag(
+                            totalDeltaX = event.x - downX,
+                            totalDeltaY = event.y - downY,
+                            touchSlopPx = touchSlop
+                        )
+                    ) {
+                        verticalDragActive = true
+                    }
+                    val disallow = LayoutAdaptation.shouldDisallowParentIntercept(
+                        bodyScrollableMode = bodyScrollableMode,
+                        canScrollUp = canScrollUp,
+                        canScrollDown = canScrollDown,
+                        deltaY = stepDeltaY
+                    )
+                    view.parent?.requestDisallowInterceptTouchEvent(disallow)
+                    false
+                }
+                MotionEvent.ACTION_UP -> {
+                    view.parent?.requestDisallowInterceptTouchEvent(false)
+                    if (verticalDragActive && !view.hasFocus() && (canScrollUp || canScrollDown)) {
+                        verticalDragActive = false
+                        val cancelEvent = MotionEvent.obtain(event).apply {
+                            action = MotionEvent.ACTION_CANCEL
+                        }
+                        try {
+                            view.onTouchEvent(cancelEvent)
+                        } finally {
+                            cancelEvent.recycle()
+                        }
+                        true
+                    } else {
+                        verticalDragActive = false
+                        false
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    verticalDragActive = false
+                    view.parent?.requestDisallowInterceptTouchEvent(false)
+                    false
+                }
+                else -> false
             }
-            false
         }
     }
 
+    private fun scheduleOutputLayoutUpdate() {
+        if (outputLayoutUpdatePending) {
+            return
+        }
+        outputLayoutUpdatePending = true
+        binding.outputSection.post(updateOutputLayoutRunnable)
+    }
+
     private fun setupOutputLayout() {
-        binding.bodyScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateOutputTextMaxHeight()
+        val scheduleOnSizeChange = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                scheduleOutputLayoutUpdate()
+            }
         }
-        binding.outputHeaderRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            binding.outputHeaderRow.post { updateCounterPlacement() }
+        binding.bodyScrollView.addOnLayoutChangeListener(scheduleOnSizeChange)
+        binding.outputHeaderRow.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                binding.outputHeaderRow.post { updateCounterPlacement() }
+            }
         }
-        binding.outputSection.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateOutputTextMaxHeight()
-        }
-        binding.outputActions.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateOutputTextMaxHeight()
-        }
-        binding.languageCard.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateOutputTextMaxHeight()
-        }
-        binding.fileCardRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateOutputTextMaxHeight()
-        }
-        binding.micSection.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateOutputTextMaxHeight()
-        }
+        binding.outputSection.addOnLayoutChangeListener(scheduleOnSizeChange)
+        binding.outputActions.addOnLayoutChangeListener(scheduleOnSizeChange)
+        binding.languageCard.addOnLayoutChangeListener(scheduleOnSizeChange)
+        binding.fileCardRow.addOnLayoutChangeListener(scheduleOnSizeChange)
+        binding.micSection.addOnLayoutChangeListener(scheduleOnSizeChange)
     }
 
     private fun applyResponsiveChrome() {
@@ -717,7 +784,7 @@ class MainActivity : AppCompatActivity() {
         binding.counterTextStacked.visibility = stackedVisibility
         if (changed) {
             binding.outputHeader.requestLayout()
-            binding.outputSection.post { updateOutputTextMaxHeight() }
+            scheduleOutputLayoutUpdate()
         }
     }
 
@@ -738,7 +805,7 @@ class MainActivity : AppCompatActivity() {
         val editingChanged = updateEditingMode()
         updateStateChrome()
         if (editingChanged) {
-            binding.outputSection.post { updateOutputTextMaxHeight() }
+            scheduleOutputLayoutUpdate()
         }
     }
 
@@ -754,7 +821,7 @@ class MainActivity : AppCompatActivity() {
         }
         val showStatus = state != UiState.IDLE || statusIsError
         binding.statusText.visibility = if (showStatus) View.VISIBLE else View.GONE
-        binding.outputSection.post { updateOutputTextMaxHeight() }
+        scheduleOutputLayoutUpdate()
     }
 
     private fun startWaveformAnimation() {
@@ -882,35 +949,29 @@ class MainActivity : AppCompatActivity() {
             availableOutputTextHeightPx = availableFixedTextHeight,
             minReadableOutputHeightPx = minReadableHeight
         )
-        applyBodyScrollMode(shouldScroll, minReadableHeight)
+        val modeChanged = applyBodyScrollMode(shouldScroll, minReadableHeight)
 
-        if (shouldScroll) {
-            val maxScrollableHeight = maxOf(minReadableHeight, (viewportHeight * 0.55f).roundToInt())
-            if (binding.outputText.minHeight != minReadableHeight) {
-                binding.outputText.minHeight = minReadableHeight
-            }
-            if (binding.outputText.maxHeight != maxScrollableHeight) {
-                binding.outputText.maxHeight = maxScrollableHeight
-            }
-        } else {
-            val sectionHeight = binding.outputSection.height.takeIf { it > 0 } ?: fixedSectionHeight
-            val availableHeight = (sectionHeight - chromeOverhead).coerceAtLeast(0)
-            val minHeight = minOf(
-                resources.getDimensionPixelSize(R.dimen.output_text_min_height),
-                availableHeight
-            )
-            if (binding.outputText.minHeight != minHeight) {
-                binding.outputText.minHeight = minHeight
-            }
-            if (binding.outputText.maxHeight != availableHeight) {
-                binding.outputText.maxHeight = availableHeight
-            }
+        val bounds = LayoutAdaptation.resolveOutputTextBounds(
+            scrollable = shouldScroll,
+            viewportHeightPx = viewportHeight,
+            baseMinHeightPx = resources.getDimensionPixelSize(R.dimen.output_text_min_height),
+            minReadableHeightPx = minReadableHeight,
+            availableFixedTextHeightPx = availableFixedTextHeight
+        )
+        if (binding.outputText.minHeight != bounds.minHeightPx) {
+            binding.outputText.minHeight = bounds.minHeightPx
+        }
+        if (binding.outputText.maxHeight != bounds.maxHeightPx) {
+            binding.outputText.maxHeight = bounds.maxHeightPx
+        }
+        if (modeChanged) {
+            scheduleOutputLayoutUpdate()
         }
     }
 
-    private fun applyBodyScrollMode(scrollable: Boolean, minReadableHeight: Int) {
+    private fun applyBodyScrollMode(scrollable: Boolean, minReadableHeight: Int): Boolean {
         if (bodyScrollableMode == scrollable) {
-            return
+            return false
         }
         bodyScrollableMode = scrollable
         val sectionParams = binding.outputSection.layoutParams as LinearLayout.LayoutParams
@@ -936,6 +997,7 @@ class MainActivity : AppCompatActivity() {
         binding.outputSection.layoutParams = sectionParams
         binding.outputCard.layoutParams = cardParams
         binding.outputText.layoutParams = textParams
+        return true
     }
 
     private fun clearStatus() {
@@ -1081,6 +1143,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        binding.outputSection.removeCallbacks(updateOutputLayoutRunnable)
+        outputLayoutUpdatePending = false
         runCatching { activeRecorder?.stop() }
         dictationJob?.cancel()
         timerJob?.cancel()

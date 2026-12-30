@@ -1,6 +1,8 @@
 package by.tinyasr.dictation
 
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 data class LayoutAdaptation(
     val useCompactChrome: Boolean,
@@ -14,6 +16,11 @@ data class LayoutAdaptation(
         val bodyTopPaddingPx: Int
     )
 
+    data class OutputTextBounds(
+        val minHeightPx: Int,
+        val maxHeightPx: Int
+    )
+
     enum class CounterPlacement {
         HIDDEN,
         INLINE,
@@ -25,6 +32,7 @@ data class LayoutAdaptation(
         private const val LARGE_FONT_SCALE = 1.25f
         private const val EXTREME_FONT_SCALE = 1.5f
         private const val MIN_OUTPUT_LINES = 3
+        private const val MAX_SCROLLABLE_OUTPUT_VIEWPORT_RATIO = 0.55f
 
         fun from(fontScale: Float, screenHeightDp: Int): LayoutAdaptation {
             val isCompactHeight = screenHeightDp <= COMPACT_HEIGHT_DP
@@ -123,6 +131,52 @@ data class LayoutAdaptation(
                 return false
             }
             return preferScrollableOutput || availableOutputTextHeightPx < minReadableOutputHeightPx
+        }
+
+        fun shouldDisallowParentIntercept(
+            bodyScrollableMode: Boolean,
+            canScrollUp: Boolean,
+            canScrollDown: Boolean,
+            deltaY: Float
+        ): Boolean {
+            if (!bodyScrollableMode || (!canScrollUp && !canScrollDown)) {
+                return false
+            }
+            return when {
+                deltaY < 0f -> canScrollDown
+                deltaY > 0f -> canScrollUp
+                else -> true
+            }
+        }
+
+        fun isVerticalDrag(
+            totalDeltaX: Float,
+            totalDeltaY: Float,
+            touchSlopPx: Int
+        ): Boolean {
+            val absY = abs(totalDeltaY)
+            val absX = abs(totalDeltaX)
+            return absY > touchSlopPx && absY > absX
+        }
+
+        fun resolveOutputTextBounds(
+            scrollable: Boolean,
+            viewportHeightPx: Int,
+            baseMinHeightPx: Int,
+            minReadableHeightPx: Int,
+            availableFixedTextHeightPx: Int
+        ): OutputTextBounds {
+            if (scrollable) {
+                val safeMin = minReadableHeightPx.coerceAtLeast(0)
+                val maxHeight = maxOf(
+                    safeMin,
+                    (viewportHeightPx.coerceAtLeast(0) * MAX_SCROLLABLE_OUTPUT_VIEWPORT_RATIO).roundToInt()
+                )
+                return OutputTextBounds(minHeightPx = safeMin, maxHeightPx = maxHeight)
+            }
+            val safeAvailable = availableFixedTextHeightPx.coerceAtLeast(0)
+            val minHeight = minOf(baseMinHeightPx.coerceAtLeast(0), safeAvailable)
+            return OutputTextBounds(minHeightPx = minHeight, maxHeightPx = safeAvailable)
         }
     }
 }
