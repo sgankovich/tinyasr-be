@@ -8,6 +8,18 @@ data class LayoutAdaptation(
     val preferScrollableOutput: Boolean,
     val stackDialogActions: Boolean
 ) {
+    data class HeaderOverlapMetrics(
+        val headerBottomPaddingPx: Int,
+        val scrollTopMarginPx: Int,
+        val bodyTopPaddingPx: Int
+    )
+
+    enum class CounterPlacement {
+        HIDDEN,
+        INLINE,
+        STACKED
+    }
+
     companion object {
         private const val COMPACT_HEIGHT_DP = 700
         private const val LARGE_FONT_SCALE = 1.25f
@@ -38,6 +50,58 @@ data class LayoutAdaptation(
             }
             val neededPx = leadingWidthPx + ceil(labelWidthPx).toInt() + gapPx + ceil(counterWidthPx).toInt()
             return neededPx > availableWidthPx
+        }
+
+        fun resolveCounterPlacement(
+            counterSummary: String,
+            availableWidthPx: Int,
+            leadingWidthPx: Int,
+            labelWidthPx: Float,
+            counterWidthPx: Float,
+            gapPx: Int
+        ): CounterPlacement {
+            if (counterSummary.isBlank()) {
+                return CounterPlacement.HIDDEN
+            }
+            val stack = shouldStackCounter(
+                availableWidthPx = availableWidthPx,
+                leadingWidthPx = leadingWidthPx,
+                labelWidthPx = labelWidthPx,
+                counterWidthPx = counterWidthPx,
+                gapPx = gapPx
+            )
+            return if (stack) CounterPlacement.STACKED else CounterPlacement.INLINE
+        }
+
+        fun headerOverlapMetrics(
+            useCompactChrome: Boolean,
+            defaultHeaderBottomPx: Int,
+            defaultLanguageOverlapPx: Int,
+            cardTopShadowInsetPx: Int,
+            imeVisible: Boolean
+        ): HeaderOverlapMetrics {
+            if (imeVisible) {
+                return HeaderOverlapMetrics(
+                    headerBottomPaddingPx = defaultHeaderBottomPx,
+                    scrollTopMarginPx = 0,
+                    bodyTopPaddingPx = 0
+                )
+            }
+            val shadowInset = cardTopShadowInsetPx.coerceAtLeast(0)
+            if (!useCompactChrome) {
+                return HeaderOverlapMetrics(
+                    headerBottomPaddingPx = defaultHeaderBottomPx,
+                    scrollTopMarginPx = defaultLanguageOverlapPx,
+                    bodyTopPaddingPx = shadowInset
+                )
+            }
+            // Keep subtitle clearly above the waves/fade band and card top edge on compact large-font screens.
+            val scrollMargin = defaultLanguageOverlapPx.coerceAtLeast(-defaultHeaderBottomPx / 2)
+            return HeaderOverlapMetrics(
+                headerBottomPaddingPx = defaultHeaderBottomPx,
+                scrollTopMarginPx = scrollMargin,
+                bodyTopPaddingPx = shadowInset
+            )
         }
 
         fun minReadableOutputHeightPx(

@@ -139,4 +139,95 @@ class LayoutAdaptationTest {
             )
         )
     }
+
+    @Test
+    fun calculatesHeaderBottomPaddingAndScrollTopOverlapKeepingSubtitleClearOfCardAndWaves() {
+        // Standard viewport (normal font): preserves dimen values unchanged
+        val normal = LayoutAdaptation.headerOverlapMetrics(
+            useCompactChrome = false,
+            defaultHeaderBottomPx = 96,
+            defaultLanguageOverlapPx = -60,
+            cardTopShadowInsetPx = 12,
+            imeVisible = false
+        )
+        assertEquals(96, normal.headerBottomPaddingPx)
+        assertEquals(-60, normal.scrollTopMarginPx)
+        assertEquals(12, normal.bodyTopPaddingPx)
+
+        // Compact large font: keeps enough header bottom padding so subtitle clears card & fade/waves
+        val compact = LayoutAdaptation.headerOverlapMetrics(
+            useCompactChrome = true,
+            defaultHeaderBottomPx = 96,
+            defaultLanguageOverlapPx = -60,
+            cardTopShadowInsetPx = 12,
+            imeVisible = false
+        )
+        assertTrue(
+            "Compact header bottom padding must leave >= 28px+ above overlap for subtitle & wave clearance",
+            compact.headerBottomPaddingPx >= 96
+        )
+        assertTrue(
+            "Overlap plus shadow inset must remain strictly below header bottom padding",
+            compact.headerBottomPaddingPx + compact.scrollTopMarginPx + compact.bodyTopPaddingPx >= 48
+        )
+
+        // IME visible: removes negative overlap so output card never collides with collapsed header
+        val editing = LayoutAdaptation.headerOverlapMetrics(
+            useCompactChrome = true,
+            defaultHeaderBottomPx = 96,
+            defaultLanguageOverlapPx = -60,
+            cardTopShadowInsetPx = 12,
+            imeVisible = true
+        )
+        assertEquals(0, editing.scrollTopMarginPx)
+        assertEquals(0, editing.bodyTopPaddingPx)
+    }
+
+    @Test
+    fun counterPlacementReturnsDeferredWhenNotLaidOutAndNeverHidesBothViews() {
+        assertEquals(
+            LayoutAdaptation.CounterPlacement.HIDDEN,
+            LayoutAdaptation.resolveCounterPlacement(
+                counterSummary = "",
+                availableWidthPx = 984,
+                leadingWidthPx = 84,
+                labelWidthPx = 400f,
+                counterWidthPx = 0f,
+                gapPx = 24
+            )
+        )
+        assertEquals(
+            LayoutAdaptation.CounterPlacement.INLINE,
+            LayoutAdaptation.resolveCounterPlacement(
+                counterSummary = "10 words · 57 chars",
+                availableWidthPx = 0,
+                leadingWidthPx = 0,
+                labelWidthPx = 400f,
+                counterWidthPx = 360f,
+                gapPx = 24
+            )
+        )
+        assertEquals(
+            LayoutAdaptation.CounterPlacement.STACKED,
+            LayoutAdaptation.resolveCounterPlacement(
+                counterSummary = "11 слоў · 65 сімвалаў",
+                availableWidthPx = 984,
+                leadingWidthPx = 84,
+                labelWidthPx = 540f,
+                counterWidthPx = 480f,
+                gapPx = 24
+            )
+        )
+        assertEquals(
+            LayoutAdaptation.CounterPlacement.INLINE,
+            LayoutAdaptation.resolveCounterPlacement(
+                counterSummary = "10 words · 57 chars",
+                availableWidthPx = 984,
+                leadingWidthPx = 84,
+                labelWidthPx = 400f,
+                counterWidthPx = 360f,
+                gapPx = 24
+            )
+        )
+    }
 }

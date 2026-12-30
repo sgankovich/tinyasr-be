@@ -76,6 +76,8 @@ class MainActivity : AppCompatActivity() {
     private var imeVisible = false
     private var statusIsError = false
     private var initialHeaderBottomPadding = 0
+    private var initialBodyTopPadding = 0
+    private var initialScrollTopMargin = 0
     private var layoutAdaptation = LayoutAdaptation(
         useCompactChrome = false,
         hideTileSubtitles = false,
@@ -171,6 +173,7 @@ class MainActivity : AppCompatActivity() {
         updateCounter()
         updateActionButtons()
         updateLayoutForState()
+        binding.outputHeaderRow.post { updateCounterPlacement() }
     }
 
     private fun applyHeaderBrand() {
@@ -237,7 +240,7 @@ class MainActivity : AppCompatActivity() {
             updateOutputTextMaxHeight()
         }
         binding.outputHeaderRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateCounterPlacement()
+            binding.outputHeaderRow.post { updateCounterPlacement() }
         }
         binding.outputSection.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateOutputTextMaxHeight()
@@ -260,6 +263,32 @@ class MainActivity : AppCompatActivity() {
         val subtitleVisibility = if (layoutAdaptation.hideTileSubtitles) View.GONE else View.VISIBLE
         binding.audioFileSubtitle.visibility = subtitleVisibility
         binding.clearSubtitle.visibility = subtitleVisibility
+
+        val overlapMetrics = LayoutAdaptation.headerOverlapMetrics(
+            useCompactChrome = layoutAdaptation.useCompactChrome,
+            defaultHeaderBottomPx = resources.getDimensionPixelSize(R.dimen.header_bottom_padding),
+            defaultLanguageOverlapPx = resources.getDimensionPixelSize(R.dimen.language_card_overlap),
+            cardTopShadowInsetPx = dp(4),
+            imeVisible = false
+        )
+        initialHeaderBottomPadding = overlapMetrics.headerBottomPaddingPx
+        initialScrollTopMargin = overlapMetrics.scrollTopMarginPx
+        initialBodyTopPadding = overlapMetrics.bodyTopPaddingPx
+
+        binding.headerBar.setPadding(
+            binding.headerBar.paddingLeft,
+            binding.headerBar.paddingTop,
+            binding.headerBar.paddingRight,
+            initialHeaderBottomPadding
+        )
+        (binding.bodyScrollView.layoutParams as ViewGroup.MarginLayoutParams).topMargin =
+            initialScrollTopMargin
+        binding.bodyContent.setPadding(
+            binding.bodyContent.paddingLeft,
+            initialBodyTopPadding,
+            binding.bodyContent.paddingRight,
+            binding.bodyContent.paddingBottom
+        )
 
         if (resources.configuration.fontScale >= 1.5f) {
             TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
@@ -314,15 +343,6 @@ class MainActivity : AppCompatActivity() {
         (binding.fileCardRow.layoutParams as ViewGroup.MarginLayoutParams).topMargin = denseSmallGap
         (binding.micSection.layoutParams as ViewGroup.MarginLayoutParams).topMargin = denseSmallGap
         (binding.outputCard.layoutParams as ViewGroup.MarginLayoutParams).topMargin = dp(4)
-
-        val compactHeaderBottom = dp(20)
-        binding.headerBar.setPadding(
-            binding.headerBar.paddingLeft,
-            binding.headerBar.paddingTop,
-            binding.headerBar.paddingRight,
-            compactHeaderBottom
-        )
-        (binding.languageCard.layoutParams as ViewGroup.MarginLayoutParams).topMargin = -dp(14)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
@@ -331,9 +351,7 @@ class MainActivity : AppCompatActivity() {
         val headerLeft = binding.headerBar.paddingLeft
         val headerTop = binding.headerBar.paddingTop
         val headerRight = binding.headerBar.paddingRight
-        initialHeaderBottomPadding = binding.headerBar.paddingBottom
         val bodyLeft = binding.bodyContent.paddingLeft
-        val bodyTop = binding.bodyContent.paddingTop
         val bodyRight = binding.bodyContent.paddingRight
         val bodyBottom = binding.bodyContent.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContent) { _, windowInsets ->
@@ -345,6 +363,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 initialHeaderBottomPadding
             }
+            val bodyTop = if (imeVisible) 0 else initialBodyTopPadding
             binding.headerBar.setPadding(
                 headerLeft + systemBars.left,
                 headerTop + systemBars.top,
@@ -660,6 +679,8 @@ class MainActivity : AppCompatActivity() {
         val rowWidth = binding.outputHeaderRow.width -
             binding.outputHeaderRow.paddingLeft - binding.outputHeaderRow.paddingRight
         if (rowWidth <= 0) {
+            binding.counterText.text = lastCounterSummary
+            binding.counterTextStacked.text = lastCounterSummary
             binding.counterText.visibility = View.VISIBLE
             binding.counterTextStacked.visibility = View.GONE
             return
@@ -670,15 +691,34 @@ class MainActivity : AppCompatActivity() {
         val counterMargins = binding.counterText.layoutParams as ViewGroup.MarginLayoutParams
         val labelWidth = binding.outputLabel.paint.measureText(binding.outputLabel.text.toString())
         val counterWidth = binding.counterText.paint.measureText(lastCounterSummary)
-        val stack = LayoutAdaptation.shouldStackCounter(
+        val placement = LayoutAdaptation.resolveCounterPlacement(
+            counterSummary = lastCounterSummary,
             availableWidthPx = rowWidth,
             leadingWidthPx = leadingWidth,
             labelWidthPx = labelWidth,
             counterWidthPx = counterWidth,
             gapPx = counterMargins.marginStart
         )
-        binding.counterText.visibility = if (stack) View.GONE else View.VISIBLE
-        binding.counterTextStacked.visibility = if (stack) View.VISIBLE else View.GONE
+        val inlineVisibility = if (placement == LayoutAdaptation.CounterPlacement.INLINE) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+        val stackedVisibility = if (placement == LayoutAdaptation.CounterPlacement.STACKED) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+        val changed = binding.counterText.visibility != inlineVisibility ||
+            binding.counterTextStacked.visibility != stackedVisibility
+        binding.counterText.text = lastCounterSummary
+        binding.counterTextStacked.text = lastCounterSummary
+        binding.counterText.visibility = inlineVisibility
+        binding.counterTextStacked.visibility = stackedVisibility
+        if (changed) {
+            binding.outputHeader.requestLayout()
+            binding.outputSection.post { updateOutputTextMaxHeight() }
+        }
     }
 
     private fun updateActionButtons() {
@@ -765,6 +805,23 @@ class MainActivity : AppCompatActivity() {
                 binding.headerBar.paddingTop,
                 binding.headerBar.paddingRight,
                 desiredHeaderBottom
+            )
+            changed = true
+        }
+        val scrollParams = binding.bodyScrollView.layoutParams as ViewGroup.MarginLayoutParams
+        val desiredScrollTop = if (imeVisible) 0 else initialScrollTopMargin
+        if (scrollParams.topMargin != desiredScrollTop) {
+            scrollParams.topMargin = desiredScrollTop
+            binding.bodyScrollView.layoutParams = scrollParams
+            changed = true
+        }
+        val desiredBodyTop = if (imeVisible) 0 else initialBodyTopPadding
+        if (binding.bodyContent.paddingTop != desiredBodyTop) {
+            binding.bodyContent.setPadding(
+                binding.bodyContent.paddingLeft,
+                desiredBodyTop,
+                binding.bodyContent.paddingRight,
+                binding.bodyContent.paddingBottom
             )
             changed = true
         }
